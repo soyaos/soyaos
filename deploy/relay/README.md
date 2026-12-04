@@ -84,7 +84,7 @@ Run inside the relay container so the signing secret never leaves the server:
 
 ```bash
 docker compose -f deploy/relay/docker-compose.yml exec relay \
-  /soyaos relay token \
+  /soya relay token \
   --endpoint 137.184.35.52:7443 \
   --ttl 5m
 ```

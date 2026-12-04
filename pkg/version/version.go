@@ -1,4 +1,4 @@
-// Package version exposes build identification for the soyaos binary.
+// Package version exposes build identification for the soya binary.
 //
 // Values are injected at build time via -ldflags in the top-level Makefile.
 // Defaults below are used when building without the Makefile.

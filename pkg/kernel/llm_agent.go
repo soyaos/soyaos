@@ -8,7 +8,7 @@ import (
 	"github.com/soyaos/soyaos/pkg/llmcall"
 )
 
-// NewLLMAgent builds the BYOK reference Agent registered by `soyaos start`
+// NewLLMAgent builds the BYOK reference Agent registered by `soya start`
 // when the SOYA_MODEL_* env vars resolve to a configured llmcall.Config. The
 // returned Agent forwards every chat-completion request to the configured
 // OpenAI-Compatible upstream and streams chunks back to the caller.

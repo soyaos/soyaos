@@ -44,7 +44,7 @@ SoyaOS 网络由三种节点角色组成：
 QUIC 数据报，不终止 Moon ↔ Comet mTLS，也看不到制品明文。详见
 [relay 隐私承诺](docs/security/relay-privacy.md)。
 
-**All-in-One Mode**（单机版）：三种角色跑在**同一个 Go 进程**里——一份二进制、零依赖，`./soyaos start` 就有一颗 SoyaOS。
+**All-in-One Mode**（单机版）：三种角色跑在**同一个 Go 进程**里——一份二进制、零依赖，`./soya start` 就有一颗 SoyaOS。
 
 ### 六种发行版
 
@@ -77,17 +77,17 @@ QUIC 数据报，不终止 Moon ↔ Comet mTLS，也看不到制品明文。详�
 
 ## 快速开始
 
-> 预发布：`./soyaos start` 会在**同一进程**里拉起 Planet+Moon+Comet，并把 OpenAI-Compat 数据面挂在 `127.0.0.1:7474`、控制 RPC 挂在 `127.0.0.1:7475`。默认仅监听 localhost，不依赖任何外部组件。
+> 预发布：`./soya start` 会在**同一进程**里拉起 Planet+Moon+Comet，并把 OpenAI-Compat 数据面挂在 `127.0.0.1:7474`、控制 RPC 挂在 `127.0.0.1:7475`。默认仅监听 localhost，不依赖任何外部组件。
 
 ```bash
 make build
-./bin/soyaos start            # 数据面 127.0.0.1:7474 / 控制面 127.0.0.1:7475
+./bin/soya start            # 数据面 127.0.0.1:7474 / 控制面 127.0.0.1:7475
 # 在另一终端冒烟测试 OpenAI-Compat 接口
 curl http://127.0.0.1:7474/v1/models \
   -H "Authorization: Bearer sk-soya-dev-local"
 
 # 或直接走 CLI
-./bin/soyaos agent run echo "你好"
+./bin/soya agent run echo "你好"
 ```
 
 参见 [`examples/echo-agent/`](examples/echo-agent/) 获取第一个可运行的 Agent。
@@ -103,7 +103,7 @@ export NAS_USER='临时测试账号'
 export NAS_PASSWORD='临时测试密码'
 
 # SMB 2/3。NFS 示例：--protocol nfs --host 192.0.2.10 --share /volume1/test
-./bin/soyaos channel bind nas \
+./bin/soya channel bind nas \
   --protocol smb \
   --host 192.0.2.10 \
   --share soyaos-test \
@@ -115,7 +115,7 @@ export NAS_PASSWORD='临时测试密码'
 命令只会在 `soyaos-check/` 下新建探针文件；请务必使用隔离的测试共享目录，
 不要对生产数据运行。NFS 当前使用 NFSv3 `AUTH_SYS`，UID/GID 与 CLI 进程
 一致；WebDAV 和 S3 的 `--host` 必须是明确的 `http://` 或 `https://` URL，
-S3 的 `--share` 表示 bucket。用 `./bin/soyaos channel bind nas -h` 查看全部参数。
+S3 的 `--share` 表示 bucket。用 `./bin/soya channel bind nas -h` 查看全部参数。
 
 ### 从任意 OpenAI 兼容客户端接入
 

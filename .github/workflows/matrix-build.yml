@@ -1,5 +1,5 @@
 # Owner: release-eng
-# Purpose: Cross-compile soyaos for 6 editions × 5 platforms (solo subset active in alpha)
+# Purpose: Cross-compile soya for 6 editions × 5 platforms (solo subset active in alpha)
 # Trigger: push to main, pull_request, manual. Release assets are built by release.yml.
 # Notes: Requires GITHUB_TOKEN (auto). Drop the `solo`-only `if` to activate full matrix.
 
@@ -75,20 +75,20 @@ jobs:
         run: |
           ext=""
           if [ "${{ matrix.os }}" = "windows" ]; then ext=".exe"; fi
-          out="dist/soyaos-${{ matrix.edition }}-${{ matrix.os }}-${{ matrix.arch }}${ext}"
+          out="dist/soya-${{ matrix.edition }}-${{ matrix.os }}-${{ matrix.arch }}${ext}"
           mkdir -p dist
           go build \
             -trimpath \
             -ldflags='-s -w' \
             -tags edition_${{ matrix.edition }} \
             -o "${out}" \
-            ./cmd/soyaos
+            ./cmd/soyaos/soya
 
       - name: Upload artifact
         if: matrix.edition == 'solo'
         uses: actions/upload-artifact@v4
         with:
-          name: soyaos-${{ matrix.edition }}-${{ matrix.os }}-${{ matrix.arch }}
-          path: dist/soyaos-${{ matrix.edition }}-${{ matrix.os }}-${{ matrix.arch }}*
+          name: soya-${{ matrix.edition }}-${{ matrix.os }}-${{ matrix.arch }}
+          path: dist/soya-${{ matrix.edition }}-${{ matrix.os }}-${{ matrix.arch }}*
           if-no-files-found: error
           retention-days: 14

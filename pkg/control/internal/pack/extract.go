@@ -1,4 +1,4 @@
-// Package pack handles the on-disk reverse of cmd/soyaos/build.go::buildSPK —
+// Package pack handles the on-disk reverse of cmd/soyaos/soya/build.go::buildSPK —
 // it unpacks a canonical .spk archive (gzip-compressed tar) onto a destination
 // directory with strict path safety.
 //

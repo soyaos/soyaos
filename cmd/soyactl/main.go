@@ -1,7 +1,7 @@
 // Command soyactl is the fine-grained operator CLI for a running SoyaOS.
 //
-// Where `soyaos` is the user-facing CLI (start, agent create / list / run),
-// `soyactl` is the operator-facing CLI — it talks to a running soyaos via
+// Where `soya` is the user-facing CLI (start, agent create / list / run),
+// `soyactl` is the operator-facing CLI — it talks to a running SoyaOS via
 // the control RPC surface (control.v0) and exposes verbs that are too
 // noisy or too dangerous to put in the user CLI:
 //

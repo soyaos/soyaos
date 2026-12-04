@@ -7,7 +7,7 @@
 // reason about constraints without parsing the prose.
 //
 // Templates are embedded into the binary via go:embed so any operator
-// running soyaos can mint a draft without pulling extra files.
+// running SoyaOS can mint a draft without pulling extra files.
 package templates
 
 import (

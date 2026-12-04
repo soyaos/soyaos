@@ -1,5 +1,5 @@
 # Sample SoyaPack v0 Agent manifest. Used as a Go test fixture and as the
-# canonical reference for `soyaos agent create`.
+# canonical reference for `soya agent create`.
 spec_version: soyapack.v0
 kind: Agent
 name: hello-agent

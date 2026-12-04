@@ -1,6 +1,6 @@
 // Package control implements the Solo control-plane RPC.
 //
-// The control RPC is what `soyaos agent list` / `agent run` / `agent deploy`
+// The control RPC is what `soya agent list` / `agent run` / `agent deploy`
 // talk to. It is intentionally separate from the OpenAI-Compat gateway:
 //
 //   - The OpenAI-Compat gateway (pkg/openaicompat) is the *data plane* —
@@ -63,7 +63,7 @@ type Server struct {
 	// materialised (each Pack lands in <DataDir>/packs/<name>-<version>/).
 	// When empty, POST /control/v0/packs responds 503 — that endpoint is
 	// opt-in for callers that wire a persistent data directory. The Solo
-	// `soyaos start` path always sets it; raw `NewServer(k)` in unit
+	// `soya start` path always sets it; raw `NewServer(k)` in unit
 	// tests deliberately does not, so the deploy surface stays disabled
 	// in tests that don't need it.
 	DataDir string

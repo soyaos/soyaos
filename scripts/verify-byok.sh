@@ -2,12 +2,12 @@
 # verify-byok.sh — full local end-to-end smoke of the SOYA_MODEL_* BYOK path.
 #
 # Requires:
-#   - ./bin/soyaos already built (run `make build` first)
+#   - ./bin/soya already built (run `make build` first)
 #   - .env present with SOYA_MODEL_API_KEY (+ optionally BASE_URL / DEFAULT)
 #   - curl + jq + python3 in PATH
 #
 # Picks high ports (7494/7495) and a temp data dir so it does not collide
-# with whatever `soyaos start` you may have running on the default ports.
+# with whatever `soya start` you may have running on the default ports.
 #
 # Cases exercised:
 #   1. Liveness + /v1/models reflects both echo and llm
@@ -17,7 +17,7 @@
 #   5. SSE streaming (you can see tokens land one chunk at a time)
 #   6. Pass-through of an explicit upstream model id (bypasses Cfg.Model)
 #   7. Wrong API key → 401 (verifies the fail-closed gate)
-#   8. CLI dogfooding: `./bin/soyaos agent run llm ...`
+#   8. CLI dogfooding: `./bin/soya agent run llm ...`
 
 set -uo pipefail
 
@@ -38,8 +38,8 @@ ok()   { echo "${GREEN}✓${RESET} $*"; }
 bad()  { echo "${RED}✗${RESET} $*"; }
 note() { echo "${DIM}  $*${RESET}"; }
 
-if [[ ! -x ./bin/soyaos ]]; then
-  bad "./bin/soyaos not found — run \`make build\` first"
+if [[ ! -x ./bin/soya ]]; then
+  bad "./bin/soya not found — run \`make build\` first"
   exit 1
 fi
 
@@ -56,8 +56,8 @@ if [[ -z "${SOYA_MODEL_API_KEY:-}" ]]; then
 fi
 note "upstream: ${SOYA_MODEL_BASE_URL:-https://api.openai.com/v1} · model=${SOYA_MODEL_DEFAULT:-gpt-4o-mini}"
 
-if STALE=$(pgrep -f "bin/soyaos start" | head -1) && [[ -n "$STALE" ]]; then
-  echo "${YELLOW}⚠${RESET} another soyaos start is already running (pid=$STALE) — this script uses ports $LISTEN/$RPC so it should not collide,"
+if STALE=$(pgrep -f "bin/soya start" | head -1) && [[ -n "$STALE" ]]; then
+  echo "${YELLOW}⚠${RESET} another soya start is already running (pid=$STALE) — this script uses ports $LISTEN/$RPC so it should not collide,"
   echo "${YELLOW} ${RESET} but if you tried this earlier and a Case-8 dogfood call landed on :7474 with no BYOK env, that's why."
 fi
 
@@ -70,19 +70,19 @@ cleanup() {
 }
 trap cleanup EXIT
 
-step "Booting soyaos start on $LISTEN (data → $DATA)"
-./bin/soyaos start --listen "$LISTEN" --rpc "$RPC" --data-dir "$DATA" > "$LOG" 2>&1 &
+step "Booting soya start on $LISTEN (data → $DATA)"
+./bin/soya start --listen "$LISTEN" --rpc "$RPC" --data-dir "$DATA" > "$LOG" 2>&1 &
 PID=$!
 for i in {1..20}; do
   if curl -sS -o /dev/null "$BASE/healthz"; then break; fi
   sleep 0.2
 done
 if ! curl -sS -o /dev/null "$BASE/healthz"; then
-  bad "soyaos failed to come up; log:"
+  bad "soya failed to come up; log:"
   cat "$LOG"
   exit 1
 fi
-ok "soyaos pid=$PID"
+ok "soya pid=$PID"
 sed -n '1,12p' "$LOG"
 
 # -----------------------------------------------------------------------------
@@ -193,10 +193,10 @@ echo "HTTP $CODE → $(cat /tmp/wrong.json)"
 [[ "$CODE" == "401" ]] && ok "fail-closed 鉴权工作正常" || bad "预期 401，实际 $CODE"
 
 # -----------------------------------------------------------------------------
-step "Case 8 · CLI dogfooding · ./bin/soyaos agent run (any flag order)"
+step "Case 8 · CLI dogfooding · ./bin/soya agent run (any flag order)"
 note "Regression test for the flagorder helper — flags can now appear AFTER"
 note "the slug/prompt; the helper lifts them back in front of fs.Parse."
-./bin/soyaos agent run llm \
+./bin/soya agent run llm \
   "用一个 emoji 描述 soybean，然后给出三种由它衍生出的食品。" \
   --listen "$BASE" --key "$KEY"
 

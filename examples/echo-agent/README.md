@@ -12,11 +12,11 @@ SilentCut) has somewhere stable to plug in.
 ## 30-second quickstart
 
 ```bash
-# 1. Build the soyaos binary
+# 1. Build the soya binary
 make build
 
 # 2. Boot Solo all-in-one (it prints the dev API key on startup)
-./bin/soyaos start
+./bin/soya start
 ```
 
 In another terminal:

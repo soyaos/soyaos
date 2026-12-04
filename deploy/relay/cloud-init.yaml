@@ -29,7 +29,7 @@ write_files:
       User=soyarelay
       Group=soyarelay
       EnvironmentFile=/etc/soyaos-relay.env
-      ExecStart=/usr/local/bin/soyaos relay serve --listen 0.0.0.0:7443 --health-listen 127.0.0.1:7480 --rate-mbps 10 --burst-mib 4
+      ExecStart=/usr/local/bin/soya relay serve --listen 0.0.0.0:7443 --health-listen 127.0.0.1:7480 --rate-mbps 10 --burst-mib 4
       Restart=on-failure
       RestartSec=2s
       NoNewPrivileges=true

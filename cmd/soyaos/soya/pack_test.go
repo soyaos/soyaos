@@ -14,7 +14,7 @@ const goodManifest = `spec_version: soyapack.v0
 kind: Agent
 name: hello
 version: 0.1.0
-description: minimal agent for cmd/soyaos pack validate tests
+description: minimal agent for soya pack validate tests
 authors:
   - name: tester
     email: t@example.com

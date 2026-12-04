@@ -38,7 +38,7 @@ const (
 // need to make one OpenAI-compatible HTTP call (api key, base URL, model).
 //
 // A Config is considered "configured" when APIKey is non-empty. With APIKey
-// unset the soyaos binary still boots — only the `soya:echo` reference Agent
+// unset the soya binary still boots — only the `soya:echo` reference Agent
 // answers — so the operator's path to "talk to a real model" is exactly
 // "export SOYA_MODEL_API_KEY".
 type Config struct {

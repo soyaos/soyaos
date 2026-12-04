@@ -2,13 +2,13 @@
 #
 # soyaos — multi-stage container image.
 #
-# Stage 1 (builder): build a static, stripped soyaos binary using the official
+# Stage 1 (builder): build a static, stripped soya binary using the official
 # golang:1.23-alpine toolchain. CGO is disabled so the artifact is fully static
 # and can run unmodified on a `scratch` base.
 #
 # Stage 2 (runtime): minimal `scratch` image. We carry over only the system CA
 # bundle (so TLS to upstream LLM providers and registries works) and the
-# soyaos binary itself. No shell, no package manager, no extra surface area.
+# soya binary itself. No shell, no package manager, no extra surface area.
 #
 # Build args:
 #   VERSION  semantic version string baked into the binary (default: dev)
@@ -61,18 +61,18 @@ ARG GITSHA=unknown
 RUN CGO_ENABLED=0 GOOS=linux go build \
     -trimpath \
     -ldflags "-s -w -X github.com/soyaos/soyaos/pkg/version.Version=${VERSION} -X github.com/soyaos/soyaos/pkg/version.GitSHA=${GITSHA}" \
-    -o /out/soyaos ./cmd/soyaos
+    -o /out/soya ./cmd/soyaos/soya
 
 # --- runtime ---
 FROM scratch
 
 # TLS roots for outbound HTTPS (LLM providers, OCI registries, etc.).
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-COPY --from=builder /out/soyaos /soyaos
+COPY --from=builder /out/soya /soya
 
 # 7474 = control/HTTP, 7475 = gRPC, 7443/udp = optional ciphertext relay,
-# 7480 = optional relay health endpoint. See cmd/soyaos for flag semantics.
+# 7480 = optional relay health endpoint. See cmd/soyaos/soya for flag semantics.
 EXPOSE 7474 7475 7443/udp 7480
 
-ENTRYPOINT ["/soyaos"]
+ENTRYPOINT ["/soya"]
 CMD ["start", "--listen", "0.0.0.0:7474", "--rpc", "0.0.0.0:7475", "--data-dir", "/data"]

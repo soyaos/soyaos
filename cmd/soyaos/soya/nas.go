@@ -60,14 +60,14 @@ func cmdChannel(args []string) error {
 	if len(args) >= 2 && args[0] == "bind" && args[1] == "nas" {
 		return runNASCheck(args[2:], os.Stdout, os.LookupEnv)
 	}
-	return errors.New("usage: soyaos channel bind nas [flags]")
+	return errors.New("usage: soya channel bind nas [flags]")
 }
 
 func cmdNAS(args []string) error {
 	if len(args) >= 1 && args[0] == "check" {
 		return runNASCheck(args[1:], os.Stdout, os.LookupEnv)
 	}
-	return errors.New("usage: soyaos nas check [flags]")
+	return errors.New("usage: soya nas check [flags]")
 }
 
 func runNASCheck(args []string, out io.Writer, getenv func(string) (string, bool)) error {

@@ -1,7 +1,7 @@
 # SoyaOS — top-level Makefile
 #
 # Usage:
-#   make build     build the soyaos binary into ./bin/
+#   make build     build the soya binary into ./bin/
 #   make test      run unit tests
 #   make vet       run go vet across every workspace module
 #   make fmt       gofmt -w on everything
@@ -12,7 +12,7 @@
 #   make clean     remove build artifacts
 
 BIN_DIR        := bin
-BIN            := $(BIN_DIR)/soyaos
+BIN            := $(BIN_DIR)/soya
 MODULE_DIRS     := $(shell go list -m -f '{{.Dir}}')
 MODULE_PACKAGES := $(addsuffix /...,$(MODULE_DIRS))
 GIT_SHA        := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
@@ -27,7 +27,7 @@ all: fmt-check vet test build
 .PHONY: build
 build:
 	@mkdir -p $(BIN_DIR)
-	go build -trimpath -ldflags "$(LDFLAGS)" -o $(BIN) ./cmd/soyaos
+	go build -trimpath -ldflags "$(LDFLAGS)" -o $(BIN) ./cmd/soyaos/soya
 
 .PHONY: test
 test:

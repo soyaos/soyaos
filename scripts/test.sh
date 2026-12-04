@@ -28,5 +28,5 @@ mkdir -p bin
 make build
 
 echo
-echo "OK — bin/soyaos built"
-./bin/soyaos version || true
+echo "OK — bin/soya built"
+./bin/soya version || true

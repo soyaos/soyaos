@@ -7,7 +7,7 @@
 // transit Planet.
 //
 // This binary is a Day-1 stub. The Solo edition ships everything inside the
-// `soyaos` binary (cmd/soyaos), where Planet, Moon and Comet share one Go
+// `soya` binary (cmd/soyaos/soya), where Planet, Moon and Comet share one Go
 // process. soyaos-moon exists so that:
 //
 //   - Cluster / Cloud / Hybrid / Enterprise editions can run a Moon process
@@ -27,5 +27,5 @@ import (
 
 func main() {
 	fmt.Printf("soyaos-moon %s (%s) — Moon data-plane stub\n", version.Version, version.GitSHA)
-	fmt.Fprintln(os.Stderr, "Moon reverse-dial is not wired in v0.1.0-alpha.0. Run `soyaos start` for the Solo all-in-one binary.")
+	fmt.Fprintln(os.Stderr, "Moon reverse-dial is not wired in v0.1.0-alpha.0. Run `soya start` for the Solo all-in-one binary.")
 }

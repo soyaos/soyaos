@@ -23,7 +23,7 @@ labels: [bug]
 
 ## Environment
 
-- SoyaOS version (`./soyaos version`):
+- SoyaOS version (`./soya version`):
 - Edition (solo / cluster / cloud / hybrid / ent-cloud / ent-private):
 - OS / arch:
 - Go version (if building from source):

@@ -9,6 +9,12 @@ Per **DD-003** (SoyaOS Design Decisions), versioning starts at `0.1.0`. The
 public API is unstable until `1.0.0`; expect breaking changes in `0.x` minor
 releases.
 
+## [Unreleased]
+
+### Changed
+
+- The SoyaOS CLI executable is now `soya`. Update command invocations and scripts when upgrading.
+
 ## [0.1.0-alpha.1](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.0...v0.1.0-alpha.1) (2026-08-11)
 
 
