@@ -11,7 +11,7 @@ import (
 // Go's stdlib `flag` package stops parsing at the first non-flag token, which
 // makes intuitive invocations like
 //
-//	soyaos agent run llm "hello" --listen URL --key sk-...
+//	soya agent run llm "hello" --listen URL --key sk-...
 //
 // silently fail: --listen / --key get treated as positional content, fall back
 // to defaults, and the request lands on the wrong port. This helper, called

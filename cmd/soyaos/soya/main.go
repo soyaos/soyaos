@@ -1,4 +1,4 @@
-// Command soyaos is the single multi-role SoyaOS binary.
+// Command soya is the single multi-role SoyaOS binary.
 //
 // In Solo edition (the only edition wired in v0.1.0-alpha.0) Planet, Moon and
 // Comet roles all run in the same Go process and share the same kernel +
@@ -6,16 +6,16 @@
 //
 // CLI surface is locked by soyaos/specs (cli.v0):
 //
-//	soyaos start                  boot Solo: all-in-one, OpenAI-Compat on :7474, control RPC on :7475
-//	soyaos version                print build identification
-//	soyaos agent create <name>    scaffold a SoyaPack v0 Agent
-//	soyaos agent list             list registered Agents (talks to a running soyaos)
-//	soyaos agent run <slug> "..." invoke an Agent once (talks to a running soyaos)
-//	soyaos agent invoke <slug> "..." [--max-tokens N] [--artifact xlsx --output FILE --expected-rows N]
-//	soyaos agent build [<path>]   build a canonical SoyaPack v0 .spk archive
-//	soyaos agent deploy <pack>    register a built .spk with a running soyaos
-//	soyaos pack validate <path>   parse + validate a SoyaPack v0 manifest
-//	soyaos channel bind nas ...  perform one write-only NAS compatibility probe
+//	soya start                  boot Solo: all-in-one, OpenAI-Compat on :7474, control RPC on :7475
+//	soya version                print build identification
+//	soya agent create <name>    scaffold a SoyaPack v0 Agent
+//	soya agent list             list registered Agents (talks to a running SoyaOS)
+//	soya agent run <slug> "..." invoke an Agent once (talks to a running SoyaOS)
+//	soya agent invoke <slug> "..." [--max-tokens N] [--artifact xlsx --output FILE --expected-rows N]
+//	soya agent build [<path>]   build a canonical SoyaPack v0 .spk archive
+//	soya agent deploy <pack>    register a built .spk with a running SoyaOS
+//	soya pack validate <path>   parse + validate a SoyaPack v0 manifest
+//	soya channel bind nas ...  perform one write-only NAS compatibility probe
 //
 // Each subcommand has its own flag set parsed with stdlib `flag`.
 package main
@@ -86,39 +86,39 @@ func main() {
 	case "help", "-h", "--help":
 		usage(os.Stdout)
 	default:
-		fmt.Fprintf(os.Stderr, "soyaos: unknown command %q\n\n", os.Args[1])
+		fmt.Fprintf(os.Stderr, "soya: unknown command %q\n\n", os.Args[1])
 		usage(os.Stderr)
 		os.Exit(2)
 	}
 }
 
 func usage(w *os.File) {
-	fmt.Fprintf(w, `soyaos — Agent Operating System (Solo edition · %s · spec %s)
+	fmt.Fprintf(w, `soya — SoyaOS (Solo edition · %s · spec %s)
 
 Usage:
-  soyaos start [--listen 127.0.0.1:7474] [--rpc 127.0.0.1:7475] [--data-dir DIR]
+  soya start [--listen 127.0.0.1:7474] [--rpc 127.0.0.1:7475] [--data-dir DIR]
                                   boot Solo all-in-one (Planet+Moon+Comet)
-  soyaos version                  print build identification
-  soyaos --spec-version           print CLI spec version this binary implements
-  soyaos agent create <name>      scaffold a SoyaPack v0 Agent in ./<name>/
-  soyaos agent list [--rpc URL]   list Agents registered with a running soyaos
-  soyaos agent run <slug> "<prompt>" [--listen URL]
+  soya version                  print build identification
+  soya --spec-version           print CLI spec version this binary implements
+  soya agent create <name>      scaffold a SoyaPack v0 Agent in ./<name>/
+  soya agent list [--rpc URL]   list Agents registered with a running SoyaOS
+  soya agent run <slug> "<prompt>" [--listen URL]
                                   invoke an Agent and print its response
-  soyaos agent invoke <slug> "<prompt>" [--max-tokens N] [--artifact xlsx|mp4 --output FILE] [--expected-rows N (xlsx only)]
+  soya agent invoke <slug> "<prompt>" [--max-tokens N] [--artifact xlsx|mp4 --output FILE] [--expected-rows N (xlsx only)]
                                   invoke and optionally render a real artifact
-  soyaos agent build [<path>]     build a canonical SoyaPack v0 .spk archive
-  soyaos agent deploy <pack> [--rpc URL]
-                                  upload a built .spk to a running soyaos
-  soyaos pack validate <path>     parse + validate a SoyaPack v0 manifest
+  soya agent build [<path>]     build a canonical SoyaPack v0 .spk archive
+  soya agent deploy <pack> [--rpc URL]
+                                  upload a built .spk to a running SoyaOS
+  soya pack validate <path>     parse + validate a SoyaPack v0 manifest
                                   (<path> is a directory containing soyapack.yaml
                                   or a path to a .yaml file)
-  soyaos channel bind nas [flags] write a random probe through one NAS binding
-  soyaos nas check [flags]        alias for "channel bind nas"
-  soyaos relay serve              run a ciphertext-only UDP/QUIC relay
-  soyaos relay token              mint a short-lived Moon/Comet route token
-  soyaos help                     show this message
+  soya channel bind nas [flags] write a random probe through one NAS binding
+  soya nas check [flags]        alias for "channel bind nas"
+  soya relay serve              run a ciphertext-only UDP/QUIC relay
+  soya relay token              mint a short-lived Moon/Comet route token
+  soya help                     show this message
 
-Environment (all optional — soyaos boots with zero config):
+Environment (all optional — SoyaOS boots with zero config):
   SOYA_MODEL_API_KEY              upstream LLM API key (BYOK). When set, the
                                   binary registers a "soya:llm" Agent that
                                   proxies any OpenAI-Compatible endpoint.
@@ -144,7 +144,7 @@ func exit(err error) {
 	if err == nil {
 		return
 	}
-	fmt.Fprintln(os.Stderr, "soyaos:", err)
+	fmt.Fprintln(os.Stderr, "soya:", err)
 	os.Exit(1)
 }
 
@@ -208,7 +208,7 @@ func cmdStart(args []string) error {
 	k.SetNASHook(nasHookForEnv(context.Background(), os.LookupEnv))
 
 	// Re-load every Pack previously deployed under <data-dir>/packs/* so
-	// `soyaos start` is idempotent: a Pack that was deployed via POST
+	// `soya start` is idempotent: a Pack that was deployed via POST
 	// /control/v0/packs in a prior process is still wired up after a
 	// restart. Failures are warned but never fatal — one corrupt Pack
 	// must not prevent the binary from booting.
@@ -259,7 +259,7 @@ func cmdStart(args []string) error {
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
-	fmt.Fprintf(os.Stdout, "soyaos %s (edition: %s · spec: %s)\n", version.Version, version.Edition, SpecVersion)
+	fmt.Fprintf(os.Stdout, "soya %s (edition: %s · spec: %s)\n", version.Version, version.Edition, SpecVersion)
 	fmt.Fprintf(os.Stdout, "Nodes (in-process):    %d (planet+moon+comet)\n", len(registry.List()))
 	fmt.Fprintf(os.Stdout, "OpenAI-Compat gateway: http://%s   paths: %s\n", *listen, openaicompat.PathsString())
 	fmt.Fprintf(os.Stdout, "Studio:                http://%s/                          (chat / agents / keys / trace)\n", *listen)
@@ -279,7 +279,7 @@ func cmdStart(args []string) error {
 	fmt.Fprintln(os.Stdout)
 
 	recorder.Record(scope.Event{
-		Time: now, Kind: "log", Level: "info", Source: "cmd/soyaos",
+		Time: now, Kind: "log", Level: "info", Source: "cmd/soyaos/soya",
 		Message: "Solo edition started",
 		Attrs:   map[string]string{"listen": *listen, "rpc": *rpc, "data_dir": *dataDir, "version": version.Version},
 	})
@@ -314,7 +314,7 @@ func cmdStart(args []string) error {
 	}
 }
 
-// newDataPlaneGateway constructs the exact gateway used by `soyaos start`
+// newDataPlaneGateway constructs the exact gateway used by `soya start`
 // and wires its persistent row-token verifier. An empty rowTokenKeyPath uses
 // auth.DefaultRowTokenKeyPath. The gateway is returned even on setup failure
 // so cmdStart can warn and preserve zero-configuration startup; in that case
@@ -391,7 +391,7 @@ func cmdAgentList(args []string) error {
 	}
 	resp, err := http.Get(*rpc + "/control/v0/agents")
 	if err != nil {
-		return fmt.Errorf("contact control RPC at %s: %w (is soyaos running?)", *rpc, err)
+		return fmt.Errorf("contact control RPC at %s: %w (is SoyaOS running?)", *rpc, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -550,7 +550,7 @@ func requestAgentCompletion(slug, prompt, listen, apiKey string, maxTokens int) 
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("contact gateway at %s: %w (is soyaos running?)", listen, err)
+		return "", fmt.Errorf("contact gateway at %s: %w (is SoyaOS running?)", listen, err)
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(resp.Body)
@@ -655,7 +655,7 @@ func cmdAgentCreate(args []string) error {
 	fmt.Println("Next:")
 	fmt.Printf("  cd %s\n", name)
 	fmt.Println("  $EDITOR soyapack.yaml prompts/main.md")
-	fmt.Println("  soyaos agent build .")
+	fmt.Println("  soya agent build .")
 	return nil
 }
 
@@ -714,7 +714,7 @@ func cmdAgentBuild(args []string) error {
 	return nil
 }
 
-// cmdAgentDeploy uploads a built .spk to a running soyaos via the control
+// cmdAgentDeploy uploads a built .spk to a running SoyaOS via the control
 // RPC pack-deploy endpoint. The handshake mirrors what `agent build` writes
 // to disk: the .spk is the canonical archive, and the .sha256 sidecar is
 // authoritative when present (we recompute the digest in any case and pass
@@ -783,7 +783,7 @@ func cmdAgentDeploy(args []string) error {
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("contact control RPC at %s: %w (is soyaos running?)", *rpc, err)
+		return fmt.Errorf("contact control RPC at %s: %w (is SoyaOS running?)", *rpc, err)
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(resp.Body)
@@ -825,7 +825,7 @@ func sha256OfFile(path string) (string, error) {
 // a list of human-readable warnings for the ones that failed.
 //
 // The whole step is best-effort: a partially-broken Pack tree must NOT
-// prevent `soyaos start` from booting (the operator can fix or remove the
+// prevent `soya start` from booting (the operator can fix or remove the
 // offending dir and restart). We log warnings rather than returning an
 // error.
 func reloadDeployedPacks(dataDir string, k *kernel.Kernel) (loaded int, warnings []string) {
@@ -1021,16 +1021,16 @@ inputs:
 
 const readmeTemplate = `# %s
 
-A SoyaPack v0 Agent. Scaffolded by ` + "`soyaos agent create`" + `.
+A SoyaPack v0 Agent. Scaffolded by ` + "`soya agent create`" + `.
 
 ## Run locally
 
 ` + "```bash" + `
-# In one terminal, boot soyaos:
-soyaos start
+# In one terminal, boot SoyaOS:
+soya start
 
 # In another terminal, talk to this Agent:
-soyaos agent run %[1]s "hello"
+soya agent run %[1]s "hello"
 ` + "```" + `
 
 ## Files

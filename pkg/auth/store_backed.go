@@ -37,7 +37,7 @@ func NewStoreBacked(s store.Store) *StoreBacked {
 // SeedDevKey ensures the canonical `sk-soya-dev-local` key exists in the
 // store with a minimal scope set. Returns the key string.
 //
-// Called once on `soyaos start` so the boot UX is "just hit the gateway"
+// Called once on `soya start` so the boot UX is "just hit the gateway"
 // without needing a separate provisioning step. Repeating the call is safe.
 func (s *StoreBacked) SeedDevKey() string {
 	const devKey = KeyPrefix + "dev-local"

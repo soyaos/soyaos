@@ -1,7 +1,7 @@
 // scheduler_integration_test.go pins the boot-time wiring between the
 // SoyaPack manifest layer, the kernel's ScheduleHook / ChannelHook
 // surfaces, and the in-process scheduler + DingTalk outbound. We don't
-// boot a real `soyaos start` here — that would require pinning real
+// boot a real `soya start` here — that would require pinning real
 // ports + LLM credentials. Instead we drive the helpers directly:
 //
 //  1. makeScheduleHook + a fake TimeWheel-equivalent → assert

@@ -51,7 +51,7 @@ Common scopes: `kernel`, `orbit`, `mesh`, `dispatcher`, `memory`, `tooling`, `ru
 make all
 
 # or invoke them directly
-make build           # builds ./bin/soyaos
+make build           # builds ./bin/soya
 make vet
 make test
 make fmt

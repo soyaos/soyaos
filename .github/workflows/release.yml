@@ -87,20 +87,20 @@ jobs:
           extension=""
           if [ "${GOOS}" = "windows" ]; then extension=".exe"; fi
           git_sha="$(git rev-parse --short=12 HEAD)"
-          output="dist/soyaos-${GOOS}-${GOARCH}${extension}"
+          output="dist/soya-${GOOS}-${GOARCH}${extension}"
           mkdir -p dist
           go build \
             -trimpath \
             -ldflags "-s -w -X github.com/soyaos/soyaos/pkg/version.Version=${RELEASE_TAG} -X github.com/soyaos/soyaos/pkg/version.GitSHA=${git_sha}" \
             -tags edition_solo \
             -o "${output}" \
-            ./cmd/soyaos
+            ./cmd/soyaos/soya
 
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
           name: release-binary-${{ matrix.os }}-${{ matrix.arch }}
-          path: dist/soyaos-*
+          path: dist/soya-*
           if-no-files-found: error
           retention-days: 14
 
@@ -214,7 +214,7 @@ jobs:
           set -euo pipefail
           output="$(docker run --rm --platform linux/amd64 "ghcr.io/soyaos/soyaos:${RELEASE_TAG}" version)"
           printf '%s\n' "${output}"
-          grep -Fx "soyaos ${RELEASE_TAG}" <<<"$(head -n 1 <<<"${output}")"
+          grep -Fx "soya ${RELEASE_TAG}" <<<"$(head -n 1 <<<"${output}")"
 
   publish-assets:
     name: sign and attach release assets
@@ -231,7 +231,7 @@ jobs:
       - name: Validate downloaded assets
         run: |
           set -euo pipefail
-          test "$(find dist -maxdepth 1 -type f -name 'soyaos-*' | wc -l | tr -d ' ')" -eq 5
+          test "$(find dist -maxdepth 1 -type f -name 'soya-*' | wc -l | tr -d ' ')" -eq 5
           jq -e '.spdxVersion | type == "string" and length > 0' dist/sbom.spdx.json >/dev/null
           jq -e '.bomFormat == "CycloneDX"' dist/sbom.cdx.json >/dev/null
 
@@ -241,7 +241,7 @@ jobs:
       - name: Sign and verify every asset
         run: |
           set -euo pipefail
-          for asset in dist/soyaos-* dist/sbom.spdx.json dist/sbom.cdx.json; do
+          for asset in dist/soya-* dist/sbom.spdx.json dist/sbom.cdx.json; do
             cosign sign-blob \
               --yes \
               --output-signature "${asset}.sig" \

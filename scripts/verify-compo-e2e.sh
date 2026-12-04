@@ -2,15 +2,15 @@
 # verify-compo-e2e.sh — full local end-to-end smoke of the SoyaPack lifecycle:
 #                       validate → build → deploy → invoke → restart-reload.
 #
-# Walks the entire publisher path against an isolated soyaos instance:
+# Walks the entire publisher path against an isolated SoyaOS instance:
 #
-#   1. ensure ./bin/soyaos is built (make build)
+#   1. ensure ./bin/soya is built (make build)
 #   2. require .env with SOYA_MODEL_API_KEY (real LLM call in step 9)
-#   3. boot soyaos on 127.0.0.1:7494 / :7495 with a mktemp data-dir
+#   3. boot SoyaOS on 127.0.0.1:7494 / :7495 with a mktemp data-dir
 #   4. wait for /healthz
-#   5. soyaos pack validate <example-essay-tutor>
-#   6. soyaos agent build <example-essay-tutor> → ./dist/*.spk + .sha256
-#   7. soyaos agent deploy <dist/*.spk> --rpc 127.0.0.1:7495
+#   5. soya pack validate <example-essay-tutor>
+#   6. soya agent build <example-essay-tutor> → ./dist/*.spk + .sha256
+#   7. soya agent deploy <dist/*.spk> --rpc 127.0.0.1:7495
 #   8. curl /v1/models — the deployed virtual_model_id must appear
 #   9. curl /v1/chat/completions — one real non-thinking prompt; validate
 #      guide.v1; render JSON/HTML/PDF; enforce the 30-second total budget
@@ -62,13 +62,13 @@ cleanup() {
 trap cleanup EXIT
 
 start_soyaos() {
-  ./bin/soyaos start --listen "$LISTEN" --rpc "$RPC" --data-dir "$DATA" >> "$LOG" 2>&1 &
+  ./bin/soya start --listen "$LISTEN" --rpc "$RPC" --data-dir "$DATA" >> "$LOG" 2>&1 &
   PID=$!
   for _ in {1..40}; do
     if curl -sS -o /dev/null "$BASE/healthz"; then return 0; fi
     sleep 0.2
   done
-  bad "soyaos failed to come up on $BASE; tail of log:\n$(tail -40 "$LOG")"
+  bad "soya failed to come up on $BASE; tail of log:\n$(tail -40 "$LOG")"
 }
 
 stop_soyaos() {
@@ -80,10 +80,10 @@ stop_soyaos() {
 }
 
 # -----------------------------------------------------------------------------
-step "Step 1 · Ensure ./bin/soyaos is built"
+step "Step 1 · Ensure ./bin/soya is built"
 note "building the current checkout so the E2E cannot reuse a stale binary"
 make build || bad "make build failed"
-ok "binary: $(./bin/soyaos version 2>&1 | head -1)"
+ok "binary: $(./bin/soya version 2>&1 | head -1)"
 
 # -----------------------------------------------------------------------------
 step "Step 2 · .env must define SOYA_MODEL_API_KEY"
@@ -117,19 +117,19 @@ fi
 ok "guide.v1 validator + HTML/PDF renderer built"
 
 # -----------------------------------------------------------------------------
-step "Step 4 · Boot soyaos on $LISTEN (data → $DATA)"
+step "Step 4 · Boot SoyaOS on $LISTEN (data → $DATA)"
 start_soyaos
-ok "soyaos pid=$PID"
+ok "soya pid=$PID"
 sed -n '1,12p' "$LOG"
 
 # -----------------------------------------------------------------------------
-step "Step 5 · soyaos pack validate $EXAMPLE_PACK"
-./bin/soyaos pack validate "$EXAMPLE_PACK" || bad "pack validate failed"
+step "Step 5 · soya pack validate $EXAMPLE_PACK"
+./bin/soya pack validate "$EXAMPLE_PACK" || bad "pack validate failed"
 ok "manifest validates"
 
 # -----------------------------------------------------------------------------
-step "Step 6 · soyaos agent build $EXAMPLE_PACK"
-BUILD_OUT=$(./bin/soyaos agent build "$EXAMPLE_PACK" 2>&1) || bad "agent build failed:\n$BUILD_OUT"
+step "Step 6 · soya agent build $EXAMPLE_PACK"
+BUILD_OUT=$(./bin/soya agent build "$EXAMPLE_PACK" 2>&1) || bad "agent build failed:\n$BUILD_OUT"
 echo "$BUILD_OUT"
 SPK_PATH=$(ls -1 "$EXAMPLE_PACK"/dist/${PACK_NAME}-${PACK_VERSION}.spk 2>/dev/null | head -1)
 [[ -f "$SPK_PATH" ]] || bad ".spk not found at $EXAMPLE_PACK/dist/${PACK_NAME}-${PACK_VERSION}.spk"
@@ -141,8 +141,8 @@ note "spk: $SPK_PATH · size=${SPK_BYTES}B · sha256=$SPK_SHA"
 ok "build emitted .spk + .sha256"
 
 # -----------------------------------------------------------------------------
-step "Step 7 · soyaos agent deploy $SPK_PATH --rpc $RPC_BASE"
-DEPLOY_OUT=$(./bin/soyaos agent deploy "$SPK_PATH" --rpc "$RPC_BASE" 2>&1) || bad "agent deploy failed:\n$DEPLOY_OUT"
+step "Step 7 · soya agent deploy $SPK_PATH --rpc $RPC_BASE"
+DEPLOY_OUT=$(./bin/soya agent deploy "$SPK_PATH" --rpc "$RPC_BASE" 2>&1) || bad "agent deploy failed:\n$DEPLOY_OUT"
 echo "$DEPLOY_OUT"
 echo "$DEPLOY_OUT" | grep -q "deployed $VIRTUAL_MODEL_ID" || bad "deploy stdout missing 'deployed $VIRTUAL_MODEL_ID'"
 ok "agent deployed"
@@ -206,7 +206,7 @@ step "Step 10 · Restart soyaos · deployed pack must re-load from $DATA/packs/"
 stop_soyaos
 note "old pid stopped — relaunching against the same data-dir"
 start_soyaos
-ok "soyaos restarted (pid=$PID)"
+ok "soya restarted (pid=$PID)"
 # Print the boot log lines mentioning pack reload.
 grep -E "Re-loaded|Registered agents|warn:" "$LOG" | tail -20 || true
 

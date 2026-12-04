@@ -1,4 +1,4 @@
-// Package studio embeds the soyaos/studio SPA bundle into the soyaos binary
+// Package studio embeds the soyaos/studio SPA bundle into the soya binary
 // and exposes it as an http.Handler that the data-plane mux mounts at "/".
 //
 // The bundle ships from the soyaos/studio repo as a pure static dist/ tree:

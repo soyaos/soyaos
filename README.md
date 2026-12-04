@@ -46,7 +46,7 @@ optional Planet relay forwards end-to-end encrypted QUIC datagrams; it never
 terminates Moon ↔ Comet mTLS or sees artifact plaintext. See the
 [relay privacy commitment](docs/security/relay-privacy.md).
 
-**All-in-One Mode** (Solo Edition): all three roles run inside a single Go process — one binary, zero dependencies, `./soyaos start` and you have a SoyaOS.
+**All-in-One Mode** (Solo Edition): all three roles run inside a single Go process — one binary, zero dependencies, `./soya start` and you have a SoyaOS.
 
 ### Six Editions
 
@@ -115,21 +115,21 @@ The root `go.work` coordinates 26 independently resolvable modules (4 commands a
 
 ## Quickstart
 
-> Pre-release: `./soyaos start` boots Planet+Moon+Comet **in-process** and exposes the OpenAI-Compat data plane on `127.0.0.1:7474` and the control RPC on `127.0.0.1:7475`. Localhost-by-default; no external dependencies.
+> Pre-release: `./soya start` boots Planet+Moon+Comet **in-process** and exposes the OpenAI-Compat data plane on `127.0.0.1:7474` and the control RPC on `127.0.0.1:7475`. Localhost-by-default; no external dependencies.
 
 ```bash
 # Build
 make build
 
 # Run Solo edition (all-in-one binary)
-./bin/soyaos start
+./bin/soya start
 
 # Smoke-test the OpenAI-Compat endpoint
 curl http://127.0.0.1:7474/v1/models \
   -H "Authorization: Bearer sk-soya-dev-local"
 
 # Talk to the echo agent via the CLI
-./bin/soyaos agent run echo "hello"
+./bin/soya agent run echo "hello"
 ```
 
 See [`examples/echo-agent/`](examples/echo-agent/) for the first runnable agent.
@@ -146,7 +146,7 @@ export NAS_USER='temporary-test-user'
 export NAS_PASSWORD='temporary-test-password'
 
 # SMB 2/3. For NFS use: --protocol nfs --host 192.0.2.10 --share /volume1/test
-./bin/soyaos channel bind nas \
+./bin/soya channel bind nas \
   --protocol smb \
   --host 192.0.2.10 \
   --share soyaos-test \
@@ -160,7 +160,7 @@ new probe file below `soyaos-check/`; run it against an isolated test share,
 never production data. NFS currently uses NFSv3 `AUTH_SYS` with the CLI
 process's UID/GID. WebDAV `--host` and S3 `--host` must be explicit `http://` or
 `https://` URLs; for S3, `--share` is the bucket name. Run
-`./bin/soyaos channel bind nas -h` for all flags.
+`./bin/soya channel bind nas -h` for all flags.
 
 ### Use from any OpenAI-Compatible client
 
