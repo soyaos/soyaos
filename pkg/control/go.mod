@@ -3,9 +3,9 @@ module github.com/soyaos/soyaos/pkg/control
 go 1.23.0
 
 require (
-	github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.2
-	github.com/soyaos/soyaos/pkg/kernel v0.1.0-alpha.6
-	github.com/soyaos/soyaos/pkg/llmcall v0.1.0-alpha.5
+	github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.3
+	github.com/soyaos/soyaos/pkg/kernel v0.1.0-alpha.7
+	github.com/soyaos/soyaos/pkg/llmcall v0.1.0-alpha.6
 	github.com/soyaos/soyaos/pkg/scope v0.1.0-alpha.2
 	github.com/soyaos/soyaos/pkg/soyapack v0.1.0-alpha.5
 )
