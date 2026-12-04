@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soya Studio · Moon</title>
+<link href="/style.css" rel="stylesheet">
+<script defer src="/studio.js"></script>
+</head>
+<body>
+<main>
+<header><span>SOYA STUDIO</span><h1>Moon 工作区</h1></header>
+<form id="unlock">
+<label>Moon 管理密钥<input name="key" type="password" required autocomplete="off" placeholder="在启动终端中查看"></label>
+<button>打开工作区</button>
+</form>
+<p id="status" role="status"></p>
+<div id="workspace" hidden>
+<section>
+<h2>Agent</h2>
+<label>草稿<select id="drafts"><option value="">新建 Agent</option></select></label>
+<form id="editor">
+<label>名称<input name="name" required maxlength="48" pattern="[a-z0-9][a-z0-9-]*" placeholder="research-assistant"></label>
+<label>用途<input name="description" required maxlength="500"></label>
+<label>系统提示词<textarea name="prompt" required rows="7"></textarea></label>
+<label>测试输入<textarea name="message" rows="2"></textarea></label>
+<div class="actions"><button name="action" value="save">保存草稿</button><button name="action" value="preview">试跑</button><button name="action" value="publish">发布</button></div>
+</form>
+<pre id="response" hidden></pre>
+</section>
+<section><h2>已发布</h2><ul id="published"></ul></section>
+<section>
+<h2>远程访问</h2><p id="planet-status"></p>
+<form id="pair"><label>Cloud 一次性配对码<input name="code" autocomplete="off" required maxlength="32"></label><button>连接 Moon</button></form>
+<button id="unlink" type="button" hidden>解除绑定</button>
+<p><a href="https://developer.soyaos.ai/zh/studio" target="_blank" rel="noopener">打开 Cloud Studio</a></p>
+</section>
+</div>
+</main>
+</body>
+</html>
