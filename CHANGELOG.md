@@ -9,6 +9,17 @@ Per **DD-003** (SoyaOS Design Decisions), versioning starts at `0.1.0`. The
 public API is unstable until `1.0.0`; expect breaking changes in `0.x` minor
 releases.
 
+## [0.1.0-alpha.5](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.4...v0.1.0-alpha.5) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** 升级后请将脚本中的 soyaos 命令改为 soya。
+
+### Code Refactoring
+
+* **cli:** 将官方命令改为 soya ([7912793](https://github.com/soyaos/soyaos/commit/79127939ac21b91569dfbcb62d0ad4e8d6775463))
+
 ## [Unreleased]
 
 ### Changed
