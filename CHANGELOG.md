@@ -9,6 +9,19 @@ Per **DD-003** (SoyaOS Design Decisions), versioning starts at `0.1.0`. The
 public API is unstable until `1.0.0`; expect breaking changes in `0.x` minor
 releases.
 
+## [0.1.0-alpha.6](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.5...v0.1.0-alpha.6) (2026-12-04)
+
+
+### Features
+
+* **moon:** 增加 Mac mini 自托管与 Studio ([d631164](https://github.com/soyaos/soyaos/commit/d6311649440102ae536ab2ec0c9b77906cdd6839))
+* **moon:** 增加 Mac mini 自托管与 Studio ([fd1edeb](https://github.com/soyaos/soyaos/commit/fd1edeb3b3c483465d2688607ef9dde874bce61e))
+
+
+### Bug Fixes
+
+* **moon:** 校验试跑的模型输出 ([bcbcd8e](https://github.com/soyaos/soyaos/commit/bcbcd8e56f8fa16e1d6234980431a3af271ff546))
+
 ## [0.1.0-alpha.5](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.4...v0.1.0-alpha.5) (2026-12-04)
 
 
