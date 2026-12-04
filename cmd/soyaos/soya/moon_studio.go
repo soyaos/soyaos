@@ -208,7 +208,8 @@ func (s *moonStudio) previewDraft(w http.ResponseWriter, r *http.Request) {
 			} `json:"message"`
 		} `json:"choices"`
 	}
-	if json.Unmarshal(response.Body.Bytes(), &output) != nil || len(output.Choices) == 0 {
+	if json.Unmarshal(response.Body.Bytes(), &output) != nil || len(output.Choices) == 0 ||
+		strings.TrimSpace(output.Choices[0].Message.Content) == "" {
 		moonError(w, http.StatusBadGateway, "The model provider returned no text.")
 		return
 	}

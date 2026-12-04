@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -69,5 +70,28 @@ func TestMoonPublishesAndRestoresPack(t *testing.T) {
 	}
 	if got := request(s.handler(), "GET", "localhost", "/moon/api/artifacts/test-moon", admin); got.Code != 200 || got.Body.Len() < 32 || got.Body.Bytes()[0] != 0x1f {
 		t.Fatalf("pack download status %d", got.Code)
+	}
+}
+
+func TestMoonPreviewUsesConfiguredModel(t *testing.T) {
+	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil || !strings.Contains(string(body), "Reply briefly.") {
+			t.Error("upstream did not receive draft prompt")
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, "data: {\"choices\":[{\"delta\":{\"content\":\"preview verified\"},\"finish_reason\":null}]}\n\ndata: [DONE]\n\n")
+	}))
+	defer provider.Close()
+	t.Setenv("SOYA_MODEL_API_KEY", "test-provider")
+	t.Setenv("SOYA_MODEL_BASE_URL", provider.URL)
+	t.Setenv("SOYA_MODEL_DEFAULT", "test-model")
+	s := &moonStudio{admin: "sk-soya-test", dir: t.TempDir()}
+	req := httptest.NewRequest(http.MethodPost, "/moon/api/preview", strings.NewReader(`{"draft":{"name":"moon-preview","description":"test draft","prompt":"Reply briefly."},"message":"hello"}`))
+	req.Header.Set("Authorization", "Bearer "+s.admin)
+	response := httptest.NewRecorder()
+	s.api().ServeHTTP(response, req)
+	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "preview verified") {
+		t.Fatalf("preview failed: %d %s", response.Code, response.Body.String())
 	}
 }
