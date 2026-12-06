@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"io"
@@ -8,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/soyaos/soyaos/pkg/kernel"
 )
@@ -93,5 +95,60 @@ func TestMoonPreviewUsesConfiguredModel(t *testing.T) {
 	s.api().ServeHTTP(response, req)
 	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "preview verified") {
 		t.Fatalf("preview failed: %d %s", response.Code, response.Body.String())
+	}
+}
+
+func TestMoonPreviewStreamsBeforeProviderFinishes(t *testing.T) {
+	release := make(chan struct{})
+	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmtFrame := func(text string) {
+			_, _ = io.WriteString(w, "data: {\"choices\":[{\"delta\":{\"content\":\""+text+"\"}}]}\n\n")
+			w.(http.Flusher).Flush()
+		}
+		fmtFrame("第一段")
+		select {
+		case <-release:
+			fmtFrame("第二段")
+			_, _ = io.WriteString(w, "data: [DONE]\n\n")
+		case <-r.Context().Done():
+		}
+	}))
+	defer provider.Close()
+	t.Setenv("SOYA_MODEL_API_KEY", "test-provider")
+	t.Setenv("SOYA_MODEL_BASE_URL", provider.URL)
+	t.Setenv("SOYA_MODEL_DEFAULT", "test-model")
+	s := &moonStudio{admin: "sk-soya-test", dir: t.TempDir()}
+	studio := httptest.NewServer(s.api())
+	defer studio.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, studio.URL+"/moon/api/preview", strings.NewReader(
+		`{"draft":{"name":"moon-preview","description":"test draft","prompt":"Reply briefly."},"message":"hello"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer "+s.admin)
+	req.Header.Set("Accept", "text/event-stream")
+	resp, err := studio.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream") {
+		t.Fatalf("unexpected SSE response %d %s", resp.StatusCode, resp.Header.Get("Content-Type"))
+	}
+	reader := bufio.NewReader(resp.Body)
+	for _, want := range []string{"event: ready\n", "data: {}\n", "\n", "event: delta\n", "data: {\"content\":\"第一段\"}\n"} {
+		got, err := reader.ReadString('\n')
+		if err != nil || got != want {
+			t.Fatalf("received %q (%v), expected %q before releasing the provider", got, err, want)
+		}
+	}
+	close(release)
+	remaining, err := io.ReadAll(reader)
+	if err != nil || !strings.Contains(string(remaining), "第二段") || !strings.Contains(string(remaining), "event: done") {
+		t.Fatalf("preview tail %q, err %v", remaining, err)
 	}
 }
