@@ -27,6 +27,7 @@ type moonCommand struct {
 	ID     string          `json:"id"`
 	Action string          `json:"action"`
 	Body   json.RawMessage `json:"body"`
+	Stream bool            `json:"stream"`
 }
 
 type moonLink struct {
@@ -163,6 +164,10 @@ func (s *moonStudio) pollPlanet(ctx context.Context, pairing moonPairing) {
 }
 
 func (s *moonStudio) runPlanetCommand(ctx context.Context, pairing moonPairing, cmd moonCommand) {
+	if cmd.Action == "preview" && cmd.Stream {
+		s.runPlanetPreview(ctx, pairing, cmd)
+		return
+	}
 	method, path := "", ""
 	switch cmd.Action {
 	case "list":
@@ -204,6 +209,9 @@ func planetRequest(ctx context.Context, path, token string, body, out any) error
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if path == "/pull" {
+		req.Header.Set("X-Soya-Moon-Preview", "sse")
+	}
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}

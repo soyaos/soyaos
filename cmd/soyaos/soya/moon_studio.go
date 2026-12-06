@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -10,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,8 +16,6 @@ import (
 
 	"github.com/pocketbase/pocketbase/tools/filesystem"
 	"github.com/soyaos/soyaos/pkg/kernel"
-	"github.com/soyaos/soyaos/pkg/llmcall"
-	"github.com/soyaos/soyaos/pkg/openaicompat"
 	"github.com/soyaos/soyaos/pkg/soyapack"
 	"github.com/soyaos/soyaos/pkg/store"
 	"gopkg.in/yaml.v3"
@@ -155,65 +151,6 @@ func writeMoonPack(d moonDraft, dir string) error {
 		return err
 	}
 	return os.WriteFile(filepath.Join(dir, "prompt.md"), []byte(d.Prompt), 0o600)
-}
-
-func (s *moonStudio) previewDraft(w http.ResponseWriter, r *http.Request) {
-	var input struct {
-		Draft   moonDraft `json:"draft"`
-		Message string    `json:"message"`
-	}
-	if !moonDecode(w, r, &input) {
-		return
-	}
-	if !input.Draft.valid() || strings.TrimSpace(input.Message) == "" || len(input.Message) > 8<<10 {
-		moonError(w, http.StatusBadRequest, "Enter a valid draft and a test message.")
-		return
-	}
-	if !llmcall.LoadConfigFromEnv().Configured() {
-		moonError(w, http.StatusUnprocessableEntity, "Configure a model provider on the Mac mini and restart Moon before running a draft.")
-		return
-	}
-	dir, err := os.MkdirTemp(s.dir, ".preview-*")
-	if err != nil {
-		moonError(w, http.StatusInternalServerError, "Cannot create a preview.")
-		return
-	}
-	defer os.RemoveAll(dir)
-	k := kernel.New()
-	if err := writeMoonPack(input.Draft, dir); err != nil {
-		moonError(w, http.StatusUnprocessableEntity, err.Error())
-		return
-	}
-	if err := k.RegisterFromPack(moonManifest(input.Draft), dir); err != nil {
-		moonError(w, http.StatusUnprocessableEntity, err.Error())
-		return
-	}
-	body, _ := json.Marshal(map[string]any{
-		"model": "soya:" + input.Draft.Name, "max_tokens": 512,
-		"messages": []map[string]string{{"role": "user", "content": input.Message}},
-	})
-	request := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", bytes.NewReader(body)).WithContext(r.Context())
-	request.Header.Set("Authorization", "Bearer "+s.admin)
-	request.Header.Set("Content-Type", "application/json")
-	response := httptest.NewRecorder()
-	openaicompat.NewServer(k, moonVerifier(s.admin)).Handler().ServeHTTP(response, request)
-	if response.Code != http.StatusOK {
-		moonError(w, http.StatusBadGateway, "The model provider could not complete the preview.")
-		return
-	}
-	var output struct {
-		Choices []struct {
-			Message struct {
-				Content string `json:"content"`
-			} `json:"message"`
-		} `json:"choices"`
-	}
-	if json.Unmarshal(response.Body.Bytes(), &output) != nil || len(output.Choices) == 0 ||
-		strings.TrimSpace(output.Choices[0].Message.Content) == "" {
-		moonError(w, http.StatusBadGateway, "The model provider returned no text.")
-		return
-	}
-	moonJSON(w, http.StatusOK, map[string]string{"content": output.Choices[0].Message.Content})
 }
 
 func (s *moonStudio) publicationDir(p moonPublication) (string, error) {
