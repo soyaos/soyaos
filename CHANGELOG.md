@@ -9,6 +9,14 @@ Per **DD-003** (SoyaOS Design Decisions), versioning starts at `0.1.0`. The
 public API is unstable until `1.0.0`; expect breaking changes in `0.x` minor
 releases.
 
+## [0.1.0-alpha.7](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.6...v0.1.0-alpha.7) (2026-12-06)
+
+
+### Features
+
+* **moon:** 支持 Studio SSE 流式试跑 ([77ca4e2](https://github.com/soyaos/soyaos/commit/77ca4e2b6293752990fda3da0f9db603168b9853))
+* **moon:** 支持 Studio SSE 流式试跑 ([4db96aa](https://github.com/soyaos/soyaos/commit/4db96aaedc03936769571566c075152cebe14539))
+
 ## [0.1.0-alpha.6](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.5...v0.1.0-alpha.6) (2026-12-04)
 
 
