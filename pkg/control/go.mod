@@ -8,6 +8,7 @@ require (
 	github.com/soyaos/soyaos/pkg/llmcall v0.1.0-alpha.6
 	github.com/soyaos/soyaos/pkg/scope v0.1.0-alpha.2
 	github.com/soyaos/soyaos/pkg/soyapack v0.1.0-alpha.5
+	github.com/tetratelabs/wazero v1.9.0
 )
 
 require (

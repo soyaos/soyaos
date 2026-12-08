@@ -57,7 +57,41 @@ type providerFactory func(cfg llmcall.Config) llmcall.Provider
 // soyapack.yaml; m.Entry / m.Prompt.Steps[*].Prompt are resolved relative
 // to it.
 func (k *Kernel) RegisterFromPack(m *soyapack.Manifest, packDir string) error {
+	if m != nil && m.Source != nil {
+		return fmt.Errorf("kernel: source Agent %q requires a verified build", m.Name)
+	}
 	return k.registerFromPack(m, packDir, nil)
+}
+
+// RegisterSourceAgent registers a handler backed by a verified immutable build.
+func (k *Kernel) RegisterSourceAgent(m *soyapack.Manifest, handler Handler) error {
+	if err := soyapack.Validate(m); err != nil {
+		return err
+	}
+	if m.Source == nil || handler == nil {
+		return fmt.Errorf("kernel: source Agent requires a verified handler")
+	}
+	if m.Expose.VirtualModelID == "" {
+		return fmt.Errorf("kernel: source Agent %q requires expose.virtual_model_id", m.Name)
+	}
+	slug := strings.TrimPrefix(m.Expose.VirtualModelID, VirtualModelPrefix)
+	scheduleHook, _, logger := k.getHooks()
+	if len(m.Schedules) > 0 && scheduleHook == nil {
+		return fmt.Errorf("kernel: source Agent %q requires a scheduler", m.Name)
+	}
+	scheduled := func(ctx context.Context, id auth.Identity, req llmcall.Request, out chan<- llmcall.Chunk) error {
+		current, ok := k.Lookup(m.Expose.VirtualModelID)
+		if !ok || current.Manifest == nil || current.Manifest.Source == nil ||
+			current.Manifest.Name != m.Name || current.Manifest.Version != m.Version {
+			return fmt.Errorf("kernel: source Agent %q schedule belongs to an inactive version", m.Name)
+		}
+		return current.Handler(ctx, id, req, out)
+	}
+	if err := wirePackSchedules(m, slug, scheduled, scheduleHook, nil, logger, true); err != nil {
+		return err
+	}
+	k.Register(Agent{Slug: slug, Description: m.Description, Handler: handler, Manifest: m})
+	return nil
 }
 
 // registerFromPack is the implementation seam: tests pass a custom
@@ -160,7 +194,11 @@ func (k *Kernel) registerFromPack(m *soyapack.Manifest, packDir string, factory 
 	scheduleHook, channelHook, logger := k.getHooks()
 
 	publishers := resolveChannelPublishers(m, channelHook, logger)
+	return wirePackSchedules(m, slug, handler, scheduleHook, publishers, logger, false)
+}
 
+func wirePackSchedules(m *soyapack.Manifest, slug string, handler Handler, scheduleHook ScheduleHook,
+	publishers []ChannelPublisher, logger func(string, ...any), required bool) error {
 	// Schedules — fire == run the Agent's Handler with an empty user
 	// turn, then push the final body through every wired channel
 	// publisher. The handler already streams the final stage; we
@@ -181,6 +219,9 @@ func (k *Kernel) registerFromPack(m *soyapack.Manifest, packDir string, factory 
 		}
 		fire := makeScheduledFire(slug, handler, publishers, m.Description, logger)
 		if err := scheduleHook(jobID, spec, fire); err != nil {
+			if required {
+				return fmt.Errorf("kernel: source Agent %q schedule %d: %w", m.Name, i, err)
+			}
 			logger("kernel: pack %q schedules[%d] hook error: %v — skipping", m.Name, i, err)
 		}
 	}

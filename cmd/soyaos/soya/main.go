@@ -837,6 +837,11 @@ func sha256OfFile(path string) (string, error) {
 // offending dir and restart). We log warnings rather than returning an
 // error.
 func reloadDeployedPacks(dataDir string, k *kernel.Kernel) (loaded int, warnings []string) {
+	defer func() {
+		sourceLoaded, sourceWarnings := control.RestoreSourceAgents(k, dataDir)
+		loaded += sourceLoaded
+		warnings = append(warnings, sourceWarnings...)
+	}()
 	packsRoot := filepath.Join(dataDir, "packs")
 	entries, err := os.ReadDir(packsRoot)
 	if err != nil {

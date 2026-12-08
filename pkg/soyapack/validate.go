@@ -107,6 +107,14 @@ func Validate(m *Manifest) error {
 	}
 
 	// --- per-Kind constraints -----------------------------------------------
+	if m.Source != nil {
+		if m.Kind != KindAgent {
+			return wrap("source is only supported for Agents")
+		}
+		if err := validateSource(m); err != nil {
+			return err
+		}
+	}
 	switch m.Kind {
 	case KindAgent:
 		if err := validateAgent(m); err != nil {
@@ -312,6 +320,10 @@ func validateAgent(m *Manifest) error {
 	// we refuse it loudly rather than silently picking one.
 	hasSteps := m.Prompt != nil && len(m.Prompt.Steps) > 0
 	switch {
+	case m.Source != nil:
+		if m.Entry != "" || hasSteps {
+			return wrap("Agent: source is mutually exclusive with entry and prompt.steps")
+		}
 	case m.Entry == "" && !hasSteps:
 		return wrap("Agent: either entry or prompt.steps is required")
 	case m.Entry != "" && hasSteps:

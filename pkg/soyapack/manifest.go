@@ -59,6 +59,7 @@ type Manifest struct {
 
 	// Agent-specific (also valid in Skill subsets)
 	Entry      string           `yaml:"entry,omitempty" json:"entry,omitempty"`
+	Source     *SourceDecl      `yaml:"source,omitempty" json:"source,omitempty"`
 	Expose     *Expose          `yaml:"expose,omitempty" json:"expose,omitempty"`
 	Inputs     []Input          `yaml:"inputs,omitempty" json:"inputs,omitempty"`
 	Outputs    []any            `yaml:"outputs,omitempty" json:"outputs,omitempty"`
@@ -85,6 +86,13 @@ type Manifest struct {
 	// extensions; unknown fields without that prefix are rejected by the
 	// loader.
 	Extensions map[string]any `yaml:"-" json:"-"`
+}
+
+// SourceDecl identifies the approved toolchain, targets and isolation profile.
+type SourceDecl struct {
+	Toolchain string   `yaml:"toolchain" json:"toolchain"`
+	Targets   []string `yaml:"targets" json:"targets"`
+	Profile   string   `yaml:"profile" json:"profile"`
 }
 
 // Author is one entry under `authors:`.

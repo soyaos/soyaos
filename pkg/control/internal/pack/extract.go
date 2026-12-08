@@ -101,7 +101,7 @@ func Extract(r io.Reader, dst string) (Result, error) {
 		if hdr.Mode&0o111 != 0 {
 			mode = 0o755
 		}
-		f, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)
+		f, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_EXCL, mode)
 		if err != nil {
 			return res, fmt.Errorf("pack: create %s: %w", target, err)
 		}

@@ -19,6 +19,7 @@
 package control
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -395,6 +396,36 @@ func (s *Server) handleDeployPack(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "manifest_invalid", err.Error())
 		return
 	}
+	if m.Source != nil {
+		sourcePublishMu.Lock()
+		defer sourcePublishMu.Unlock()
+		handler, closeRuntime, err := prepareSourceAgent(r.Context(), m, staging, s.DataDir, true)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "source_build_failed", err.Error())
+			return
+		}
+		finalDir := filepath.Join(s.DataDir, "source-packs", m.Name+"@"+m.Version)
+		if err := persistSourcePack(staging, finalDir); err != nil {
+			closeRuntime()
+			writeError(w, http.StatusInternalServerError, "source_persist_failed", err.Error())
+			return
+		}
+		if err := s.Kernel.RegisterSourceAgent(m, handler); err != nil {
+			closeRuntime()
+			writeError(w, http.StatusBadRequest, "register_failed", err.Error())
+			return
+		}
+		active := filepath.Join(s.DataDir, "source-builds", sourceSlug(m)+".active")
+		if err := writeSourceFile(active, []byte(filepath.Base(finalDir)), false); err != nil {
+			writeError(w, http.StatusInternalServerError, "source_activate_failed", err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, deployPackResp{
+			Slug: strings.TrimPrefix(m.Expose.VirtualModelID, "soya:"), VirtualModelID: m.Expose.VirtualModelID,
+			Files: res.Files, Size: res.Bytes,
+		})
+		return
+	}
 
 	// Stage 2: promote staging → <DataDir>/packs/<name>-<version>/.
 	// We delete any pre-existing dir of the same identity so an upgrade
@@ -429,6 +460,34 @@ func (s *Server) handleDeployPack(w http.ResponseWriter, r *http.Request) {
 		Files:          res.Files,
 		Size:           res.Bytes,
 	})
+}
+
+func persistSourcePack(staging, finalDir string) error {
+	parent := filepath.Dir(finalDir)
+	if err := os.MkdirAll(parent, 0o755); err != nil {
+		return err
+	}
+	// Stage on the destination filesystem for an atomic promotion.
+	pending, err := os.MkdirTemp(parent, ".source-pack-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(pending)
+	if err := copyTree(staging, pending); err != nil {
+		return err
+	}
+	if err := os.Rename(pending, finalDir); err != nil {
+		oldManifest, manifestErr := soyapack.LoadFromFile(filepath.Join(finalDir, "soyapack.yaml"))
+		if manifestErr != nil || oldManifest.Source == nil {
+			return err
+		}
+		oldInventory, oldErr := soyapack.SourceInventory(os.DirFS(finalDir))
+		newInventory, newErr := soyapack.SourceInventory(os.DirFS(staging))
+		if oldErr != nil || newErr != nil || !bytes.Equal(oldInventory, newInventory) {
+			return err
+		}
+	}
+	return nil
 }
 
 // copyTree is the cross-device fallback for os.Rename when src and dst

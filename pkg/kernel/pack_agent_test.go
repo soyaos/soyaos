@@ -530,6 +530,44 @@ func TestRegisterFromPack_PromptSteps_RejectsEntryAndStepsTogether(t *testing.T)
 
 // --- schedules + channels hooks (APP-552 NewsBeam) --------------------------
 
+func TestSourceAgentScheduleUsesActiveVersion(t *testing.T) {
+	manifest := minimalAgentManifest("source-agent", "source-agent")
+	manifest.Entry = ""
+	manifest.Source = &soyapack.SourceDecl{
+		Toolchain: "go1.23.12", Targets: []string{"linux/amd64"}, Profile: "offline-v1",
+	}
+	manifest.Schedules = []soyapack.ScheduleDecl{{Cron: "0 9 * * *"}}
+	k := New()
+	var fires []func(context.Context)
+	k.SetScheduleHook(func(_ string, _ ScheduleSpec, fire func(context.Context)) error {
+		fires = append(fires, fire)
+		return nil
+	})
+	var ran []string
+	register := func(m *soyapack.Manifest) {
+		t.Helper()
+		err := k.RegisterSourceAgent(m, func(_ context.Context, id auth.Identity, _ llmcall.Request, _ chan<- llmcall.Chunk) error {
+			if id.Subject != "system:scheduler" {
+				t.Errorf("source job identity: %q", id.Subject)
+			}
+			ran = append(ran, m.Version)
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	register(manifest)
+	updated := *manifest
+	updated.Version = "0.1.1"
+	register(&updated)
+	fires[0](context.Background())
+	fires[1](context.Background())
+	if len(ran) != 1 || ran[0] != updated.Version {
+		t.Fatalf("source schedules ran versions %v", ran)
+	}
+}
+
 func TestRegisterFromPack_Schedules_InvokesHook(t *testing.T) {
 	m := minimalAgentManifest("ticker", "ticker")
 	m.Schedules = []soyapack.ScheduleDecl{{

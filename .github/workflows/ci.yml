@@ -74,6 +74,14 @@ jobs:
       - name: go test workspace
         run: make test
 
+      - name: Test signed source build and execution isolation
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          SOYA_TEST_SOURCE_IMAGE: golang@sha256:383395b794dffa5b53012a212365d40c8e37109a626ca30d6151c8348d380b5f
+        run: |
+          docker pull "$SOYA_TEST_SOURCE_IMAGE"
+          go test -vet=off -count=1 -run '^TestSourceBuildAndRestrictedRun$' ./pkg/control
+
       - name: go test independent modules
         run: make test-independent
 
