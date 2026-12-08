@@ -6,20 +6,20 @@ require (
 	github.com/pocketbase/dbx v1.11.0
 	github.com/pocketbase/pocketbase v0.29.3
 	github.com/soyaos/soyaos/pkg/artifact v0.1.0-alpha.4
-	github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.2
+	github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.3
 	github.com/soyaos/soyaos/pkg/connectors v0.1.0-alpha.2
-	github.com/soyaos/soyaos/pkg/control v0.1.0-alpha.6
-	github.com/soyaos/soyaos/pkg/kernel v0.1.0-alpha.6
-	github.com/soyaos/soyaos/pkg/llmcall v0.1.0-alpha.5
+	github.com/soyaos/soyaos/pkg/control v0.1.0-alpha.7
+	github.com/soyaos/soyaos/pkg/kernel v0.1.0-alpha.7
+	github.com/soyaos/soyaos/pkg/llmcall v0.1.0-alpha.6
 	github.com/soyaos/soyaos/pkg/mesh v0.1.0-alpha.2
-	github.com/soyaos/soyaos/pkg/openaicompat v0.1.0-alpha.6
+	github.com/soyaos/soyaos/pkg/openaicompat v0.1.0-alpha.7
 	github.com/soyaos/soyaos/pkg/orbit v0.1.0-alpha.0
 	github.com/soyaos/soyaos/pkg/scheduler v0.1.0-alpha.2
 	github.com/soyaos/soyaos/pkg/scope v0.1.0-alpha.2
 	github.com/soyaos/soyaos/pkg/soyapack v0.1.0-alpha.5
 	github.com/soyaos/soyaos/pkg/state v0.1.0-alpha.2
 	github.com/soyaos/soyaos/pkg/store v0.1.0-alpha.2
-	github.com/soyaos/soyaos/pkg/version v0.1.0-alpha.2
+	github.com/soyaos/soyaos/pkg/version v0.1.0-alpha.3
 	gopkg.in/yaml.v3 v3.0.1
 )
 
