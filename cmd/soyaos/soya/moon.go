@@ -48,6 +48,13 @@ func cmdMoon(args []string) error {
 	if err != nil || !allowedMoonAddress(addr.Addr()) || flags.NArg() != 0 {
 		return errors.New("moon start requires a loopback or private LAN IP and port in --listen")
 	}
+	envFiles := []string{".env"}
+	if executable, err := os.Executable(); err == nil {
+		envFiles = append(envFiles, filepath.Join(filepath.Dir(executable), ".env"))
+	}
+	if err := loadMoonModelEnv(envFiles...); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(*dir, 0o700); err != nil {
 		return err
 	}

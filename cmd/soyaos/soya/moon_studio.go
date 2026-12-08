@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 
@@ -87,13 +88,39 @@ func (d moonDraft) valid() bool {
 		len(d.Description) <= 500 && strings.TrimSpace(d.Prompt) != "" && len(d.Prompt) <= 24<<10
 }
 
+type moonProjectKey struct{}
+
+var moonProjectID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
+func moonProject(ctx context.Context) string {
+	project, _ := ctx.Value(moonProjectKey{}).(string)
+	return project
+}
+
+func moonRecordScope(ctx context.Context, collection string) (string, string) {
+	if project := moonProject(ctx); project != "" {
+		return "moon.project." + collection, project + "/"
+	}
+	return "moon." + collection, ""
+}
+
+func projectRuntimeDraft(project string, draft moonDraft) moonDraft {
+	if project != "" {
+		digest := sha256.Sum256([]byte(project + "/" + draft.Name))
+		draft.Name = "project-" + hex.EncodeToString(digest[:19])
+	}
+	return draft
+}
+
 func (s *moonStudio) listDrafts(w http.ResponseWriter, r *http.Request) {
-	drafts, err := s.db.List(r.Context(), "moon.drafts", nil)
+	draftsNS, prefix := moonRecordScope(r.Context(), "drafts")
+	drafts, err := s.db.List(r.Context(), draftsNS, []byte(prefix))
 	if err != nil {
 		moonError(w, http.StatusInternalServerError, "Cannot read drafts.")
 		return
 	}
-	publications, err := s.db.List(r.Context(), "moon.published", nil)
+	publishedNS, prefix := moonRecordScope(r.Context(), "published")
+	publications, err := s.db.List(r.Context(), publishedNS, []byte(prefix))
 	if err != nil {
 		moonError(w, http.StatusInternalServerError, "Cannot read published agents.")
 		return
@@ -121,7 +148,8 @@ func (s *moonStudio) saveDraft(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	raw, _ := json.Marshal(d)
-	if err := s.db.Put(r.Context(), "moon.drafts", []byte(d.Name), raw); err != nil {
+	namespace, prefix := moonRecordScope(r.Context(), "drafts")
+	if err := s.db.Put(r.Context(), namespace, []byte(prefix+d.Name), raw); err != nil {
 		moonError(w, http.StatusInternalServerError, "Cannot save the draft.")
 		return
 	}
@@ -197,10 +225,11 @@ func (s *moonStudio) publishDraft(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *moonStudio) publish(ctx context.Context, d moonDraft) (moonPublication, error) {
-	raw, _ := json.Marshal(d)
+	runtimeDraft := projectRuntimeDraft(moonProject(ctx), d)
+	raw, _ := json.Marshal(runtimeDraft)
 	sum := sha256.Sum256(raw)
 	p := moonPublication{moonDraft: d, Digest: hex.EncodeToString(sum[:])}
-	dir, err := s.publicationDir(p)
+	dir, err := s.publicationDir(moonPublication{moonDraft: runtimeDraft, Digest: p.Digest})
 	if err != nil {
 		return p, err
 	}
@@ -228,29 +257,36 @@ func (s *moonStudio) publish(ctx context.Context, d moonDraft) (moonPublication,
 	if err := files.UploadFile(file, "packs/"+p.Digest+".spk"); err != nil {
 		return p, err
 	}
-	if err := s.kernel.RegisterFromPack(moonManifest(d), dir); err != nil {
+	if err := s.kernel.RegisterFromPack(moonManifest(runtimeDraft), dir); err != nil {
 		return p, err
 	}
 	body, _ := json.Marshal(p)
-	return p, s.db.Put(ctx, "moon.published", []byte(d.Name), body)
+	namespace, prefix := moonRecordScope(ctx, "published")
+	return p, s.db.Put(ctx, namespace, []byte(prefix+d.Name), body)
 }
 
 func (s *moonStudio) restore(ctx context.Context) error {
-	pairs, err := s.db.List(ctx, "moon.published", nil)
-	if err != nil {
-		return err
-	}
-	for _, pair := range pairs {
-		var p moonPublication
-		if err := json.Unmarshal(pair.Value, &p); err != nil {
-			return err
-		}
-		dir, err := s.publicationDir(p)
+	for _, namespace := range []string{"moon.published", "moon.project.published"} {
+		pairs, err := s.db.List(ctx, namespace, nil)
 		if err != nil {
 			return err
 		}
-		if err := s.kernel.RegisterFromPack(moonManifest(p.moonDraft), dir); err != nil {
-			return fmt.Errorf("restore agent %s: %w", p.Name, err)
+		for _, pair := range pairs {
+			var p moonPublication
+			if err := json.Unmarshal(pair.Value, &p); err != nil {
+				return err
+			}
+			if namespace == "moon.project.published" {
+				project, _, _ := strings.Cut(string(pair.Key), "/")
+				p.moonDraft = projectRuntimeDraft(project, p.moonDraft)
+			}
+			dir, err := s.publicationDir(p)
+			if err != nil {
+				return err
+			}
+			if err := s.kernel.RegisterFromPack(moonManifest(p.moonDraft), dir); err != nil {
+				return fmt.Errorf("restore agent %s: %w", p.Name, err)
+			}
 		}
 	}
 	return nil

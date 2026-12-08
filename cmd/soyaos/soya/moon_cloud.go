@@ -24,10 +24,11 @@ type moonPairing struct {
 }
 
 type moonCommand struct {
-	ID     string          `json:"id"`
-	Action string          `json:"action"`
-	Body   json.RawMessage `json:"body"`
-	Stream bool            `json:"stream"`
+	ID      string          `json:"id"`
+	Action  string          `json:"action"`
+	Body    json.RawMessage `json:"body"`
+	Project string          `json:"project"`
+	Stream  bool            `json:"stream"`
 }
 
 type moonLink struct {
@@ -164,6 +165,12 @@ func (s *moonStudio) pollPlanet(ctx context.Context, pairing moonPairing) {
 }
 
 func (s *moonStudio) runPlanetCommand(ctx context.Context, pairing moonPairing, cmd moonCommand) {
+	if cmd.Project != "" {
+		if !moonProjectID.MatchString(cmd.Project) {
+			return
+		}
+		ctx = context.WithValue(ctx, moonProjectKey{}, cmd.Project)
+	}
 	if cmd.Action == "preview" && cmd.Stream {
 		s.runPlanetPreview(ctx, pairing, cmd)
 		return
@@ -211,6 +218,7 @@ func planetRequest(ctx context.Context, path, token string, body, out any) error
 	req.Header.Set("Content-Type", "application/json")
 	if path == "/pull" {
 		req.Header.Set("X-Soya-Moon-Preview", "sse")
+		req.Header.Set("X-Soya-Moon-Projects", "v1")
 	}
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)

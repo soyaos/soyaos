@@ -3,6 +3,7 @@ module github.com/soyaos/soyaos/cmd/soyaos
 go 1.23.0
 
 require (
+	github.com/joho/godotenv v1.5.1
 	github.com/pocketbase/dbx v1.11.0
 	github.com/pocketbase/pocketbase v0.29.3
 	github.com/soyaos/soyaos/pkg/artifact v0.1.0-alpha.4
