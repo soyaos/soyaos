@@ -42,7 +42,7 @@ Signed-off-by: ...
 
 Common types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `perf`, `build`, `ci`.
 
-Common scopes: `kernel`, `orbit`, `mesh`, `dispatcher`, `memory`, `tooling`, `runtime`, `auth`, `scope`, `modelgw`, `scheduler`, `connectors`, `artifact`, `openaicompat`, `factory`, `sdk`, `cmd`, `deploy`, `docs`, `ci`.
+Common scopes: `kernel`, `orbit`, `mesh`, `dispatcher`, `memory`, `tooling`, `runtime`, `auth`, `scope`, `llmcall`, `scheduler`, `connectors`, `artifact`, `openaicompat`, `factory`, `sdk`, `cmd`, `deploy`, `docs`, `ci`.
 
 ## Local development
 
@@ -51,7 +51,7 @@ Common scopes: `kernel`, `orbit`, `mesh`, `dispatcher`, `memory`, `tooling`, `ru
 make all
 
 # or invoke them directly
-make build           # builds ./bin/soyaos
+make build           # builds ./bin/soya
 make vet
 make test
 make fmt

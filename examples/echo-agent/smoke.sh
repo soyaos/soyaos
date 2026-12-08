@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # examples/echo-agent/smoke.sh — end-to-end smoke test
 #
-# Boots ./bin/soyaos, hits the OpenAI-Compat gateway, the control RPC, and
+# Boots ./bin/soya, hits the OpenAI-Compat gateway, the control RPC, and
 # the Studio placeholder; verifies the echo agent comes back with the expected
 # response on every entry-point.
 
@@ -9,7 +9,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-bin="./bin/soyaos"
+bin="./bin/soya"
 if [[ ! -x "$bin" ]]; then
   echo ">> building $bin"
   make build
@@ -25,7 +25,7 @@ ctl="http://${rpc}"
 key="sk-soya-dev-local"
 data_dir=$(mktemp -d)
 
-echo ">> launching soyaos on ${listen} (rpc ${rpc}, data ${data_dir})"
+echo ">> launching soya on ${listen} (rpc ${rpc}, data ${data_dir})"
 "$bin" start --listen "$listen" --rpc "$rpc" --data-dir "$data_dir" >/tmp/soyaos-smoke.log 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; rm -rf "$data_dir"' EXIT
@@ -90,7 +90,7 @@ out=$(curl -fsS -H "Content-Type: application/json" -d '{"prompt":"control"}' "$
 grep -q "echo: control" <<< "$out" \
   || { echo "FAIL: control invoke did not echo"; echo "$out"; exit 1; }
 
-echo ">> soyaos --spec-version"
+echo ">> soya --spec-version"
 spec_v=$("$bin" --spec-version)
 [[ "$spec_v" == "cli.v0" ]] \
   || { echo "FAIL: --spec-version = '$spec_v', want 'cli.v0'"; exit 1; }
@@ -111,7 +111,7 @@ for _ in $(seq 1 50); do
   sleep 0.1
 done
 if ! curl -fsS "${base}/healthz" >/dev/null; then
-  echo "FAIL: soyaos did not restart on same data-dir"
+  echo "FAIL: soya did not restart on same data-dir"
   cat /tmp/soyaos-smoke-2.log
   exit 1
 fi
