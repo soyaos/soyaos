@@ -698,6 +698,11 @@ func cmdAgentBuild(args []string) error {
 	}
 
 	distDir := filepath.Join(src, "dist")
+	if m.Source != nil {
+		if err := validateSourceArchive(src); err != nil {
+			return fmt.Errorf("agent build: %w", err)
+		}
+	}
 	if err := os.MkdirAll(distDir, 0o755); err != nil {
 		return fmt.Errorf("agent build: mkdir dist: %w", err)
 	}

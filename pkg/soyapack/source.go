@@ -97,6 +97,9 @@ func SourceInventory(tree fs.FS) ([]byte, error) {
 			return err
 		}
 		if name == "source.sig" {
+			if _, err := decodeSourceSignature(data); err != nil {
+				return err
+			}
 			return nil
 		}
 		if !sourceText(name, data) {
@@ -130,7 +133,7 @@ func sourceText(name string, data []byte) bool {
 		return false
 	}
 	switch base {
-	case "license", "notice", "go.mod", "go.sum":
+	case "license", "notice", "go.mod", "go.sum", ".gitignore":
 	default:
 		switch path.Ext(base) {
 		case ".go", ".s", ".md", ".txt", ".json", ".yaml", ".yml", ".csv", ".toml":
@@ -152,10 +155,18 @@ func VerifySource(tree fs.FS, key ed25519.PublicKey) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("source signature: %w", err)
 	}
-	signature, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(encoded)))
+	signature, err := decodeSourceSignature(encoded)
 	if err != nil || len(key) != ed25519.PublicKeySize || !ed25519.Verify(key, inventory, signature) {
 		return "", fmt.Errorf("source signature is invalid or untrusted")
 	}
 	digest := sha256.Sum256(inventory)
 	return hex.EncodeToString(digest[:]), nil
+}
+
+func decodeSourceSignature(encoded []byte) ([]byte, error) {
+	signature, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(encoded)))
+	if err != nil || len(signature) != ed25519.SignatureSize {
+		return nil, fmt.Errorf("source signature must contain a Base64 Ed25519 signature")
+	}
+	return signature, nil
 }

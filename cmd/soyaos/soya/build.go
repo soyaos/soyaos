@@ -7,12 +7,44 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/soyaos/soyaos/pkg/soyapack"
 )
+
+// sourceArchiveFS presents exactly the paths considered for the archive.
+type sourceArchiveFS struct{ fs.FS }
+
+func (tree sourceArchiveFS) ReadDir(dir string) ([]fs.DirEntry, error) {
+	entries, err := fs.ReadDir(tree.FS, dir)
+	if err != nil {
+		return nil, err
+	}
+	kept := entries[:0]
+	for _, entry := range entries {
+		if !packExclude(path.Join(dir, entry.Name())) {
+			kept = append(kept, entry)
+		}
+	}
+	return kept, nil
+}
+
+func validateSourceArchive(src string) error {
+	tree := sourceArchiveFS{os.DirFS(src)}
+	if _, err := soyapack.SourceInventory(tree); err != nil {
+		return err
+	}
+	if _, err := fs.Stat(tree, "source.sig"); err != nil {
+		return fmt.Errorf("source pack signature: %w", err)
+	}
+	return nil
+}
 
 // canonicalEpoch is the synthetic mtime stamped on every entry in a .spk so
 // rebuilding the same source tree produces byte-identical archive bytes
