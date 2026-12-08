@@ -9,6 +9,12 @@ Per **DD-003** (SoyaOS Design Decisions), versioning starts at `0.1.0`. The
 public API is unstable until `1.0.0`; expect breaking changes in `0.x` minor
 releases.
 
+## [0.1.0-alpha.10](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.9...v0.1.0-alpha.10) (2026-12-08)
+
+### Fixed
+
+* **soyapack:** 构建容器沿用源码暂存目录的宿主用户身份，修复 Linux 上读取私有源码目录的权限错误。
+
 ## [0.1.0-alpha.9](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.8...v0.1.0-alpha.9) (2026-12-08)
 
 ### Features
