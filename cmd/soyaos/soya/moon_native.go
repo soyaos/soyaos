@@ -21,6 +21,14 @@ type moonNativeJob struct {
 	Args       []string `json:"args"`
 }
 
+var errMoonNativeStart = errors.New("cannot start Moon native job executable")
+
+type moonNativeExitError int
+
+func (e moonNativeExitError) Error() string {
+	return fmt.Sprintf("Moon native job exited with status %d", e)
+}
+
 func cmdMoonRunNative(args []string) error {
 	flags := flag.NewFlagSet("moon run-native", flag.ContinueOnError)
 	path := flags.String("job", "", "local JSON file with an absolute executable path and arguments")
@@ -72,10 +80,10 @@ func (job moonNativeJob) run(ctx context.Context) error {
 	}
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
-		return fmt.Errorf("Moon native job exited with status %d", exit.ExitCode())
+		return moonNativeExitError(exit.ExitCode())
 	}
 	if err != nil {
-		return errors.New("cannot start Moon native job executable")
+		return errMoonNativeStart
 	}
 	return nil
 }

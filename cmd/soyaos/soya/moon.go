@@ -45,6 +45,7 @@ func cmdMoon(args []string) error {
 	flags := flag.NewFlagSet("moon start", flag.ContinueOnError)
 	listen := flags.String("listen", "127.0.0.1:7474", "loopback or private LAN IP and port")
 	dir := flags.String("data-dir", filepath.Join(defaultDataDir(), "moon"), "Moon data directory")
+	nativeSchedule := flags.String("native-schedule", "", "local JSON configuration for a native schedule")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -83,6 +84,22 @@ func cmdMoon(args []string) error {
 	k.SetStateStore(state.NewBoltStore(db))
 	k.Register(kernel.EchoAgent)
 	studio := &moonStudio{db: db, kernel: k, admin: admin, dir: *dir}
+	if *nativeSchedule != "" {
+		scheduleStoreDir := filepath.Join(*dir, "native-schedules")
+		if err := os.MkdirAll(scheduleStoreDir, 0o700); err != nil {
+			return err
+		}
+		scheduleStore, err := store.Open(scheduleStoreDir)
+		if err != nil {
+			return err
+		}
+		defer scheduleStore.Close()
+		studio.nativeSchedule, err = openMoonNativeSchedule(ctx, scheduleStore, *nativeSchedule)
+		if err != nil {
+			return err
+		}
+		defer studio.nativeSchedule.close()
+	}
 	if err := studio.restore(ctx); err != nil {
 		return err
 	}

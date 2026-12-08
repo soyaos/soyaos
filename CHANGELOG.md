@@ -9,6 +9,12 @@ Per **DD-003** (SoyaOS Design Decisions), versioning starts at `0.1.0`. The
 public API is unstable until `1.0.0`; expect breaking changes in `0.x` minor
 releases.
 
+## [0.1.0-alpha.12](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.11...v0.1.0-alpha.12) (2026-12-09)
+
+### Features
+
+* **moon:** 按 IANA 时区调度可信本机的原生任务，记录采集、产物和钉钉投递结果。支持下一次运行、立即运行、暂停、恢复和未知投递核对。重启最多补最近一次，单日执行不重复领取。
+
 ## [0.1.0-alpha.11](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.10...v0.1.0-alpha.11) (2026-12-09)
 
 ### Features

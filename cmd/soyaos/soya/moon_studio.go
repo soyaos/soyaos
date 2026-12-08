@@ -23,12 +23,13 @@ import (
 )
 
 type moonStudio struct {
-	db     *moonStore
-	kernel *kernel.Kernel
-	admin  string
-	dir    string
-	mu     sync.Mutex
-	link   moonLink
+	db             *moonStore
+	kernel         *kernel.Kernel
+	admin          string
+	dir            string
+	mu             sync.Mutex
+	link           moonLink
+	nativeSchedule *moonNativeSchedule
 }
 
 type moonDraft struct {
@@ -52,6 +53,10 @@ func (s *moonStudio) api() http.Handler {
 	mux.HandleFunc("GET /moon/api/connection", s.connectionStatus)
 	mux.HandleFunc("POST /moon/api/connection", s.connectPlanet)
 	mux.HandleFunc("DELETE /moon/api/connection", s.disconnectPlanet)
+	if s.nativeSchedule != nil {
+		mux.HandleFunc("GET /moon/api/native-schedule", s.nativeSchedule.readStatus)
+		mux.HandleFunc("POST /moon/api/native-schedule/{action}", s.nativeSchedule.handleAction)
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		key, bearer := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if _, err := moonVerifier(s.admin).Verify(r.Context(), key); !bearer || err != nil {
