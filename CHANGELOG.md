@@ -9,6 +9,16 @@ Per **DD-003** (SoyaOS Design Decisions), versioning starts at `0.1.0`. The
 public API is unstable until `1.0.0`; expect breaking changes in `0.x` minor
 releases.
 
+## [0.1.0-alpha.11](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.10...v0.1.0-alpha.11) (2026-12-09)
+
+### Features
+
+* **moon:** 使用 `soya moon run-native --job FILE` 执行本机配置的 Go 采集器。任务文件通过 `executable` 指定绝对路径，通过 `args` 传入现有配置文件路径等参数。Moon 只报告执行结果，采集器继续管理报告文件。
+
+### Fixed
+
+* **dingtalk:** 投递错误保留 HTTP 状态或钉钉错误码，避免在错误中回传访问令牌、签名或响应正文。
+
 ## [0.1.0-alpha.10](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.9...v0.1.0-alpha.10) (2026-12-08)
 
 ### Fixed

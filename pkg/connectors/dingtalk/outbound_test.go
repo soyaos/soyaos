@@ -170,3 +170,38 @@ func TestOutbound_DingTalkErrCode_Propagates(t *testing.T) {
 		t.Fatalf("expected error to include errcode 300001, got %v", err)
 	}
 }
+
+func TestOutboundErrorsDoNotExposeCredentials(t *testing.T) {
+	const token = "sentinel-dingtalk-token"
+	const secret = "sentinel-dingtalk-secret"
+	for _, tc := range []struct {
+		name   string
+		status int
+		body   string
+		want   string
+	}{
+		{"transport", 0, "", "delivery status unknown"},
+		{"http", http.StatusForbidden, token + " " + secret, "status 403"},
+		{"provider", http.StatusOK, `{"errcode":300001,"errmsg":"` + token + " " + secret + `"}`, "errcode=300001"},
+		{"invalid result", http.StatusOK, token + " " + secret, "delivery status unknown"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tc.status)
+				_, _ = io.WriteString(w, tc.body)
+			}))
+			defer srv.Close()
+			if tc.status == 0 {
+				srv.Close()
+			}
+			outbound := &Outbound{Endpoint: srv.URL, AccessToken: token, Secret: secret}
+			err := outbound.Send(context.Background(), Message{Kind: KindText, Text: "hello"})
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("Send() = %v, want %q", err, tc.want)
+			}
+			if strings.Contains(err.Error(), token) || strings.Contains(err.Error(), secret) {
+				t.Fatal("delivery error exposed a credential")
+			}
+		})
+	}
+}

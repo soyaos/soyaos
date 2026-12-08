@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -54,7 +53,7 @@ func (o *Outbound) Send(ctx context.Context, m Message) error {
 	}
 	u, err := url.Parse(endpoint)
 	if err != nil {
-		return fmt.Errorf("dingtalk: parse endpoint: %w", err)
+		return errors.New("dingtalk: invalid endpoint")
 	}
 	q := u.Query()
 	q.Set("access_token", o.AccessToken)
@@ -72,26 +71,30 @@ func (o *Outbound) Send(ctx context.Context, m Message) error {
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String(), bytes.NewReader(body))
 	if err != nil {
-		return fmt.Errorf("dingtalk: build request: %w", err)
+		return errors.New("dingtalk: cannot build request")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("dingtalk: POST %s: %w", endpoint, err)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return errors.New("dingtalk: delivery status unknown after request failure")
 	}
 	defer resp.Body.Close()
-	respBody, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 400 {
-		return fmt.Errorf("dingtalk: send failed (status %d): %s", resp.StatusCode, string(respBody))
+		return fmt.Errorf("dingtalk: send failed (status %d)", resp.StatusCode)
 	}
 	// DingTalk returns {"errcode":0,"errmsg":"ok"} on success and non-zero
 	// errcode on failure even with HTTP 200.
 	var envelope struct {
-		ErrCode int    `json:"errcode"`
-		ErrMsg  string `json:"errmsg"`
+		ErrCode *int `json:"errcode"`
 	}
-	if err := json.Unmarshal(respBody, &envelope); err == nil && envelope.ErrCode != 0 {
-		return fmt.Errorf("dingtalk: errcode=%d errmsg=%s", envelope.ErrCode, envelope.ErrMsg)
+	if err := json.NewDecoder(resp.Body).Decode(&envelope); err != nil || envelope.ErrCode == nil {
+		return errors.New("dingtalk: delivery status unknown after invalid response")
+	}
+	if *envelope.ErrCode != 0 {
+		return fmt.Errorf("dingtalk: errcode=%d", *envelope.ErrCode)
 	}
 	return nil
 }
