@@ -9,15 +9,15 @@ require (
 	github.com/soyaos/soyaos/pkg/artifact v0.1.0-alpha.4
 	github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.3
 	github.com/soyaos/soyaos/pkg/connectors v0.1.0-alpha.2
-	github.com/soyaos/soyaos/pkg/control v0.1.0-alpha.7
-	github.com/soyaos/soyaos/pkg/kernel v0.1.0-alpha.7
-	github.com/soyaos/soyaos/pkg/llmcall v0.1.0-alpha.6
+	github.com/soyaos/soyaos/pkg/control v0.1.0-alpha.8
+	github.com/soyaos/soyaos/pkg/kernel v0.1.0-alpha.8
+	github.com/soyaos/soyaos/pkg/llmcall v0.1.0-alpha.7
 	github.com/soyaos/soyaos/pkg/mesh v0.1.0-alpha.2
-	github.com/soyaos/soyaos/pkg/openaicompat v0.1.0-alpha.7
+	github.com/soyaos/soyaos/pkg/openaicompat v0.1.0-alpha.8
 	github.com/soyaos/soyaos/pkg/orbit v0.1.0-alpha.0
 	github.com/soyaos/soyaos/pkg/scheduler v0.1.0-alpha.2
 	github.com/soyaos/soyaos/pkg/scope v0.1.0-alpha.2
-	github.com/soyaos/soyaos/pkg/soyapack v0.1.0-alpha.5
+	github.com/soyaos/soyaos/pkg/soyapack v0.1.0-alpha.6
 	github.com/soyaos/soyaos/pkg/state v0.1.0-alpha.2
 	github.com/soyaos/soyaos/pkg/store v0.1.0-alpha.2
 	github.com/soyaos/soyaos/pkg/version v0.1.0-alpha.3
@@ -65,6 +65,7 @@ require (
 	github.com/spf13/cast v1.9.2 // indirect
 	github.com/spf13/cobra v1.9.1 // indirect
 	github.com/spf13/pflag v1.0.7 // indirect
+	github.com/tetratelabs/wazero v1.9.0 // indirect
 	github.com/tiendc/go-deepcopy v1.6.0 // indirect
 	github.com/tinylib/msgp v1.3.0 // indirect
 	github.com/willscott/go-nfs-client v0.0.0-20251022144359-801f10d98886 // indirect
