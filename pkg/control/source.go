@@ -229,8 +229,10 @@ cat /tmp/agent.wasm`
 			_ = exec.CommandContext(cleanup, "docker", "rm", "-f", strings.TrimSpace(string(cid))).Run()
 		}
 	}()
+	// Match the owner of the private staging directory without adding DAC privileges.
 	cmd := exec.CommandContext(ctx, "docker", "run", "--rm", "--pull=never", "--cidfile", cidFile,
 		"--platform="+inputs.BuilderPlatform,
+		"--user", fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()),
 		"--network=none", "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges",
 		"--memory=1024m", "--cpus=2", "--pids-limit=128",
 		"--tmpfs=/tmp:rw,size=384m", "--workdir=/src",
