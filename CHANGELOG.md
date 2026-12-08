@@ -9,6 +9,16 @@ Per **DD-003** (SoyaOS Design Decisions), versioning starts at `0.1.0`. The
 public API is unstable until `1.0.0`; expect breaking changes in `0.x` minor
 releases.
 
+## [0.1.0-alpha.9](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.8...v0.1.0-alpha.9) (2026-12-08)
+
+### Features
+
+* **soyapack:** 验证 Go 源码包签名，隔离构建并按目标固定产物摘要。Agent 与定时任务直接运行已发布的 WASI 产物。
+
+### Continuous Integration
+
+* 在主干上发布 Go 模块版本。普通测试覆盖签名、缓存恢复和执行隔离。
+
 ## [0.1.0-alpha.8](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.7...v0.1.0-alpha.8) (2026-12-08)
 
 
