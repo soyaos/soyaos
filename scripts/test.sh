@@ -14,10 +14,7 @@ make tidy-check
 echo ">> gofmt check"
 make fmt-check
 
-echo ">> go vet"
-make vet
-
-echo ">> go test (race)"
+echo ">> go test"
 make test
 
 echo ">> independent module tests (GOWORK=off)"

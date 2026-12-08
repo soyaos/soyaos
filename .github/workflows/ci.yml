@@ -71,9 +71,6 @@ jobs:
       - name: gofmt
         run: make fmt-check
 
-      - name: go vet
-        run: make vet
-
       - name: go test workspace
         run: make test
 

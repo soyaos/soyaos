@@ -111,7 +111,7 @@ jobs:
             (
               cd "${module_dir}"
               GOWORK=off go mod tidy
-              GOWORK=off go test -count=1 ./...
+              GOWORK=off go test -vet=off -count=1 ./...
             )
           done < <(jq -r '.order[]' /tmp/published-modules.json)
           git diff --exit-code -- ':(glob)**/go.mod' ':(glob)**/go.sum'

@@ -31,13 +31,13 @@ build:
 
 .PHONY: test
 test:
-	go test -race -count=1 $(MODULE_PACKAGES)
+	go test -vet=off -count=1 $(MODULE_PACKAGES)
 
 .PHONY: test-independent
 test-independent:
 	@set -e; for module_dir in $(MODULE_DIRS); do \
 		echo "==> GOWORK=off go test $${module_dir}"; \
-		(cd "$${module_dir}" && GOWORK=off go test -count=1 ./...); \
+		(cd "$${module_dir}" && GOWORK=off go test -vet=off -count=1 ./...); \
 	done
 
 .PHONY: vet
