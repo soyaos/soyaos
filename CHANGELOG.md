@@ -9,6 +9,12 @@ Per **DD-003** (SoyaOS Design Decisions), versioning starts at `0.1.0`. The
 public API is unstable until `1.0.0`; expect breaking changes in `0.x` minor
 releases.
 
+## [0.1.0-alpha.13](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.12...v0.1.0-alpha.13) (2026-12-09)
+
+### Features
+
+* **moon:** 在本地 Studio 预检目标 Moon，交接可信原生任务的调度代次、日程和运行账本。支持中断后重试和反向交接，旧节点重启后不会再次调度已交接任务。
+
 ## [0.1.0-alpha.12](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.11...v0.1.0-alpha.12) (2026-12-09)
 
 ### Features

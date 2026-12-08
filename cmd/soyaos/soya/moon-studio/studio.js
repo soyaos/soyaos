@@ -109,10 +109,52 @@ async function run(button, operation) {
 
 async function openWorkspace() {
   await refresh();
+  await refreshNativeSchedule().catch(() => {});
   sessionStorage.setItem("soya-moon-admin", key);
   $("unlock").hidden = true;
   $("workspace").hidden = false;
 }
+
+async function refreshNativeSchedule() {
+  const schedule = await api("native-schedule");
+  $("native-schedule").hidden = false;
+  $("native-move").hidden = schedule.standby;
+  const ownership = schedule.standby ? "待命" : schedule.outgoing ? "源 Moon 已停止领取任务" : "本机持有执行权";
+  $("native-ownership").textContent = ownership + " · 调度代次 " + schedule.generation;
+}
+
+$("native-move").addEventListener("input", () => {
+  $("native-confirm").disabled = true;
+  $("native-move-result").textContent = "";
+});
+$("native-move").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const action = event.submitter?.value || "check-target";
+  const { url, key } = Object.fromEntries(new FormData(form));
+  const result = $("native-move-result");
+  for (const input of form.elements) input.disabled = true;
+  result.textContent = action === "check-target" ? "正在执行无投递预检…" : "正在交接日程…";
+  let checked = false;
+  run(null, async () => {
+    try {
+      const target = await api("native-schedule/" + action, "POST", { url, key });
+      if (action === "check-target") {
+        checked = true;
+        result.textContent = "预检通过 · " + target.platform + " · 构建 " + target.build.slice(0, 12);
+      } else {
+        form.elements.key.value = "";
+        result.textContent = "交接完成。目标 Moon 已接管原日程和运行历史。";
+      }
+    } catch (error) {
+      result.textContent = error.message;
+    } finally {
+      for (const input of form.elements) input.disabled = false;
+      $("native-confirm").disabled = !checked;
+      await refreshNativeSchedule().catch(() => {});
+    }
+  });
+});
 
 $("unlock").addEventListener("submit", (event) => {
   event.preventDefault();

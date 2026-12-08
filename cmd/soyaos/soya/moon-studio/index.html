@@ -29,6 +29,16 @@
 <pre id="response" hidden></pre>
 </section>
 <section><h2>已发布</h2><ul id="published"></ul></section>
+<section id="native-schedule" hidden>
+<h2>本机任务迁移</h2>
+<p id="native-ownership"></p>
+<form id="native-move">
+<label>目标 Moon 地址<input name="url" type="url" required placeholder="http://192.168.1.20:7474"></label>
+<label>目标 Moon 管理密钥<input name="key" type="password" required autocomplete="off"></label>
+<div class="actions"><button name="action" value="check-target">无投递预检</button><button id="native-confirm" name="action" value="move" disabled>确认交接</button></div>
+</form>
+<p id="native-move-result" role="status"></p>
+</section>
 <section>
 <h2>远程访问</h2><p id="planet-status"></p>
 <form id="pair"><label>Cloud 一次性配对码<input name="code" autocomplete="off" required maxlength="32"></label><button>连接 Moon</button></form>

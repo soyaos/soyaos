@@ -78,7 +78,11 @@ func moonError(w http.ResponseWriter, status int, text string) {
 }
 
 func moonDecode(w http.ResponseWriter, r *http.Request, value any) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, 48<<10)
+	return moonDecodeLimit(w, r, value, 48<<10)
+}
+
+func moonDecodeLimit(w http.ResponseWriter, r *http.Request, value any, limit int64) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if dec.Decode(value) != nil || dec.Decode(new(any)) != io.EOF {

@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -32,12 +34,14 @@ const (
 var errNativeScheduleUnavailable = errors.New("schedule is paused, already active, or already claimed for that day")
 
 type moonNativeScheduleSpec struct {
-	Name     string         `json:"name"`
-	Time     string         `json:"time"`
-	TimeZone string         `json:"time_zone"`
-	Collect  moonNativeJob  `json:"collect"`
-	Deliver  *moonNativeJob `json:"deliver,omitempty"`
-	Artifact string         `json:"artifact,omitempty"`
+	Name      string         `json:"name"`
+	Time      string         `json:"time"`
+	TimeZone  string         `json:"time_zone"`
+	Collect   moonNativeJob  `json:"collect"`
+	Deliver   *moonNativeJob `json:"deliver,omitempty"`
+	Preflight *moonNativeJob `json:"preflight,omitempty"`
+	Artifact  string         `json:"artifact,omitempty"`
+	Standby   bool           `json:"standby,omitempty"`
 }
 
 type moonNativeRun struct {
@@ -51,11 +55,23 @@ type moonNativeRun struct {
 }
 
 type moonNativeScheduleState struct {
-	Time     string          `json:"time"`
-	TimeZone string          `json:"time_zone"`
-	NextAt   time.Time       `json:"next_at"`
-	Paused   bool            `json:"paused"`
-	Runs     []moonNativeRun `json:"runs"`
+	Time           string          `json:"time"`
+	TimeZone       string          `json:"time_zone"`
+	NextAt         time.Time       `json:"next_at"`
+	Paused         bool            `json:"paused"`
+	Runs           []moonNativeRun `json:"runs"`
+	Node           string          `json:"node"`
+	Generation     uint64          `json:"generation"`
+	Standby        bool            `json:"standby"`
+	Outgoing       *moonNativeMove `json:"outgoing,omitempty"`
+	OutgoingPaused bool            `json:"outgoing_paused,omitempty"`
+	Prepared       *moonNativeMove `json:"prepared,omitempty"`
+	Build          string          `json:"build,omitempty"`
+	Receipt        *moonNativeMove `json:"receipt,omitempty"`
+}
+
+func (state moonNativeScheduleState) ownsSchedule() bool {
+	return !state.Standby && state.Outgoing == nil
 }
 
 type moonNativeSchedule struct {
@@ -68,10 +84,12 @@ type moonNativeSchedule struct {
 	zone         *time.Location
 	run          func(context.Context, moonNativeJob) error
 
-	mu     sync.Mutex
-	wg     sync.WaitGroup
-	closed bool
-	state  moonNativeScheduleState
+	mu           sync.Mutex
+	moveMu       sync.Mutex
+	preflighting bool
+	wg           sync.WaitGroup
+	closed       bool
+	state        moonNativeScheduleState
 }
 
 func openMoonNativeSchedule(ctx context.Context, db store.Store, path string) (*moonNativeSchedule, error) {
@@ -91,6 +109,7 @@ func openMoonNativeSchedule(ctx context.Context, db store.Store, path string) (*
 	if !isValidSlug(spec.Name) || formatErr != nil || at.Format("15:04") != spec.Time ||
 		zoneErr != nil || spec.TimeZone == "" || spec.TimeZone == "Local" ||
 		!filepath.IsAbs(spec.Collect.Executable) || (spec.Deliver != nil && !filepath.IsAbs(spec.Deliver.Executable)) ||
+		(spec.Preflight != nil && !filepath.IsAbs(spec.Preflight.Executable)) ||
 		(spec.Artifact != "" && !filepath.IsAbs(spec.Artifact)) {
 		return nil, errors.New("Moon native schedule requires a name, HH:MM, IANA time zone and absolute executable paths")
 	}
@@ -145,7 +164,20 @@ func (s *moonNativeSchedule) restore(now time.Time) error {
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
+	if state.Node == "" {
+		var id [16]byte
+		if _, err := rand.Read(id[:]); err != nil {
+			return err
+		}
+		state.Node = hex.EncodeToString(id[:])
+		state.Standby = s.spec.Standby
+	}
+	// A target reload may change its local paths or credentials.
+	state.Prepared = nil
 	if state.NextAt.IsZero() || state.Time != s.spec.Time || state.TimeZone != s.spec.TimeZone {
+		if state.Outgoing != nil {
+			return errors.New("cannot change schedule time while its ownership is transferred")
+		}
 		state.Time, state.TimeZone, state.NextAt = s.spec.Time, s.spec.TimeZone, s.nextAfter(now)
 	}
 	for i := range state.Runs {
@@ -174,7 +206,7 @@ func (s *moonNativeSchedule) save(state moonNativeScheduleState) error {
 }
 
 func (s *moonNativeSchedule) arm() error {
-	if s.state.Paused || s.closed {
+	if s.state.Paused || s.closed || !s.state.ownsSchedule() {
 		return s.wheel.Cancel(s.spec.Name)
 	}
 	at := s.state.NextAt
@@ -189,7 +221,8 @@ func (s *moonNativeSchedule) trigger(now, scheduled time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	state := s.state
-	if s.closed || s.ctx.Err() != nil || state.Paused || (!scheduled.IsZero() && !scheduled.Equal(state.NextAt)) {
+	if s.closed || s.ctx.Err() != nil || state.Paused || !state.ownsSchedule() ||
+		(!scheduled.IsZero() && !scheduled.Equal(state.NextAt)) {
 		return errNativeScheduleUnavailable
 	}
 	date := now
@@ -296,7 +329,7 @@ func (s *moonNativeSchedule) close() {
 func (s *moonNativeSchedule) setPaused(paused bool, now time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.closed || s.ctx.Err() != nil {
+	if s.closed || s.ctx.Err() != nil || !s.state.ownsSchedule() {
 		return errNativeScheduleUnavailable
 	}
 	state := s.state
@@ -322,6 +355,9 @@ func (s *moonNativeSchedule) readStatus(w http.ResponseWriter, _ *http.Request) 
 func (s *moonNativeSchedule) handleAction(w http.ResponseWriter, r *http.Request) {
 	var err error
 	switch r.PathValue("action") {
+	case "check-target", "move", "prepare", "receive":
+		s.handleMove(w, r)
+		return
 	case "run":
 		err = s.trigger(time.Now(), time.Time{})
 	case "pause", "resume":
