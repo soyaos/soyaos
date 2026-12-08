@@ -14,9 +14,26 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"gopkg.in/yaml.v3"
 )
 
 var sourceToolchain = regexp.MustCompile(`^go1\.[0-9]+\.[0-9]+$`)
+
+func (s *SourceDecl) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind != yaml.MappingNode {
+		return wrap("source must be a mapping")
+	}
+	for i := 0; i < len(node.Content); i += 2 {
+		switch field := node.Content[i].Value; field {
+		case "toolchain", "targets", "profile":
+		default:
+			return wrap("unknown source field %q", field)
+		}
+	}
+	type declaration SourceDecl
+	return node.Decode((*declaration)(s))
+}
 
 func validateSource(m *Manifest) error {
 	s := m.Source

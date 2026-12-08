@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 
 	"github.com/soyaos/soyaos/pkg/auth"
@@ -27,8 +26,22 @@ func TestSourceBuildAndRestrictedRun(t *testing.T) {
 	t.Setenv("SOYA_SOURCE_TRUSTED_KEY", base64.StdEncoding.EncodeToString(public))
 	staging := t.TempDir()
 	files := map[string]string{
-		"soyapack.yaml": "name: signed-fixture\n",
-		"go.mod":        "module example.test/source\n\ngo 1.23.0\n",
+		"soyapack.yaml": `spec_version: soyapack.v0
+kind: Agent
+name: signed-fixture
+version: 0.1.0
+description: Signed source test fixture
+authors: [{name: SoyaOS}]
+license: MIT
+runtime: {compat: ">=0.1.0"}
+determinism: pure
+expose: {virtual_model_id: "soya:signed-fixture"}
+source:
+  toolchain: go1.23.12
+  targets: [darwin/arm64, darwin/amd64, linux/arm64, linux/amd64]
+  profile: offline-v1
+`,
+		"go.mod": "module example.test/source\n\ngo 1.23.0\n",
 		"main.go": `package main
 import ("fmt"; "net"; "os"; "os/exec")
 func main() {
@@ -52,9 +65,12 @@ func main() {
 	if err := os.WriteFile(filepath.Join(staging, "source.sig"), []byte(signature), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	m := &soyapack.Manifest{
-		Name: "signed-fixture", Version: "0.1.0",
-		Source: &soyapack.SourceDecl{Toolchain: "go1.23.12", Targets: []string{runtime.GOOS + "/" + runtime.GOARCH}, Profile: "offline-v1"},
+	m, err := soyapack.LoadFromFile(filepath.Join(staging, "soyapack.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := soyapack.Validate(m); err != nil {
+		t.Fatal(err)
 	}
 	cache := t.TempDir()
 	run := func(allowBuild bool) {

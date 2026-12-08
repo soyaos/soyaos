@@ -526,6 +526,7 @@ var knownTopLevelFields = map[string]struct{}{
 	"sbom":         {},
 	"signatures":   {},
 	"entry":        {},
+	"source":       {},
 	"expose":       {},
 	"inputs":       {},
 	"outputs":      {},
