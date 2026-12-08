@@ -69,6 +69,8 @@ func main() {
 	switch os.Args[1] {
 	case "start":
 		exit(cmdStart(os.Args[2:]))
+	case "studio":
+		exit(cmdCloudStudio(os.Args[2:]))
 	case "moon":
 		exit(cmdMoon(os.Args[2:]))
 	case "version", "-v", "--version":
@@ -101,6 +103,9 @@ Usage:
   soya start [--listen 127.0.0.1:7474] [--rpc 127.0.0.1:7475] [--data-dir DIR]
                                   boot Solo all-in-one (Planet+Moon+Comet)
   soya moon start               boot a standalone Moon and its local Studio
+  soya studio projects          list Cloud Studio projects
+  soya studio save-draft [--project ID] FILE
+                                  save a Cloud Studio draft from JSON
   soya version                  print build identification
   soya --spec-version           print CLI spec version this binary implements
   soya agent create <name>      scaffold a SoyaPack v0 Agent in ./<name>/

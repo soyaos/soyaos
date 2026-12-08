@@ -152,3 +152,51 @@ func TestMoonPreviewStreamsBeforeProviderFinishes(t *testing.T) {
 		t.Fatalf("preview tail %q, err %v", remaining, err)
 	}
 }
+
+func TestMoonProjectPublicationsWithSameNameRemainSeparateAfterRestore(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	db, err := openMoonStore(ctx, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	studio := &moonStudio{db: db, kernel: kernel.New(), dir: dir, admin: "test-admin"}
+	projects := []string{"00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"}
+	draft := moonDraft{Name: "same-agent", Description: "Agent", Prompt: "First project prompt."}
+	var publications []moonPublication
+	for _, project := range projects {
+		scoped := context.WithValue(ctx, moonProjectKey{}, project)
+		publication, err := studio.publish(scoped, draft)
+		if err != nil {
+			t.Fatal(err)
+		}
+		publications = append(publications, publication)
+		draft.Prompt = "Second project prompt."
+	}
+	if publications[0].Digest == publications[1].Digest {
+		t.Fatal("projects shared an artifact digest")
+	}
+	studio.kernel = kernel.New()
+	if err := studio.restore(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(studio.kernel.List()); got != 2 {
+		t.Fatalf("restored %d agents, want 2", got)
+	}
+	for i, project := range projects {
+		request := httptest.NewRequest(http.MethodGet, "/moon/api/drafts", nil)
+		request.Header.Set("Authorization", "Bearer "+studio.admin)
+		response := httptest.NewRecorder()
+		studio.api().ServeHTTP(response, request.WithContext(context.WithValue(ctx, moonProjectKey{}, project)))
+		var result struct {
+			Published []moonPublication
+		}
+		if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+			t.Fatal(err)
+		}
+		if len(result.Published) != 1 || result.Published[0] != publications[i] {
+			t.Fatalf("unexpected publications: %+v", result.Published)
+		}
+	}
+}
