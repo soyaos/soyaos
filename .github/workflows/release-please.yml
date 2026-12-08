@@ -1,13 +1,12 @@
 # Owner: release-eng
 # Purpose: PR-driven changelog/tagging followed by the reusable publish pipeline.
-# Trigger: push to main. A newly-created release invokes release.yml directly,
+# Trigger: explicit dispatch. A newly-created release invokes release.yml directly,
 # because events created with GITHUB_TOKEN do not start another workflow run.
 
 name: release-please
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   actions: write
