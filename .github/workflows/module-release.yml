@@ -67,8 +67,10 @@ jobs:
           changed="$(jq '.modules | length' /tmp/manifest-changes.json)"
           if [[ "${bootstrap}" == "false" && "${changed}" -gt 0 ]]; then
             mode=publish
-          else
+          elif [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
             mode=plan
+          else
+            mode=idle
           fi
           echo "base-ref=${base_ref}" >> "${GITHUB_OUTPUT}"
           echo "mode=${mode}" >> "${GITHUB_OUTPUT}"

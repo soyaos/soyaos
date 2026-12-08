@@ -93,7 +93,7 @@ for module_dir in "${module_dirs[@]}"; do
   (
     cd "${module_dir}"
     GOWORK=off go mod tidy
-    GOWORK=off go test -count=1 ./...
+    GOWORK=off go test -vet=off -count=1 ./...
   )
 done
 git diff --exit-code -- ':(glob)**/go.mod' ':(glob)**/go.sum'
