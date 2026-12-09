@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +10,8 @@ import (
 )
 
 func TestAgentChatReportRequiresBoundProjectAndFreshArtifact(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
 	path := filepath.Join(t.TempDir(), "report.json")
 	if err := os.WriteFile(path, []byte(`{"requests":42}`), 0o600); err != nil {
 		t.Fatal(err)
@@ -25,7 +28,7 @@ func TestAgentChatReportRequiresBoundProjectAndFreshArtifact(t *testing.T) {
 				StartedAt: info.ModTime().Add(-time.Second), CollectedAt: info.ModTime().Add(time.Second)},
 		}},
 	}
-	db, err := openMoonStore(t.Context(), t.TempDir())
+	db, err := openMoonStore(ctx, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,23 +40,23 @@ func TestAgentChatReportRequiresBoundProjectAndFreshArtifact(t *testing.T) {
 		return nil
 	}
 	input := moonAgentChatInput{Project: project, Agent: "daily-report", Mode: "report"}
-	if failure := studio.runAgentChat(t.Context(), input, emit); failure != nil || output.String() != `{"requests":42}` {
+	if failure := studio.runAgentChat(ctx, input, emit); failure != nil || output.String() != `{"requests":42}` {
 		t.Fatalf("report = %q, failure = %+v", output.String(), failure)
 	}
 	unbound := input
 	unbound.Project = "4bd35433-e33a-4c9e-a782-c6a75c3c249b"
-	if failure := studio.runAgentChat(t.Context(), unbound, emit); failure == nil || failure.status != 404 {
+	if failure := studio.runAgentChat(ctx, unbound, emit); failure == nil || failure.status != 404 {
 		t.Fatalf("unbound project obtained a report: %+v", failure)
 	}
 	input.Mode = "status"
 	output.Reset()
-	if failure := studio.runAgentChat(t.Context(), input, emit); failure != nil ||
+	if failure := studio.runAgentChat(ctx, input, emit); failure != nil ||
 		strings.Contains(output.String(), path) || !strings.Contains(output.String(), nativeCompleted) {
 		t.Fatalf("status = %q, failure = %+v", output.String(), failure)
 	}
 	input.Mode = "report"
 	schedule.state.Runs[0].StartedAt = info.ModTime().Add(time.Nanosecond)
-	if failure := studio.runAgentChat(t.Context(), input, emit); failure == nil || failure.status != 404 {
+	if failure := studio.runAgentChat(ctx, input, emit); failure == nil || failure.status != 404 {
 		t.Fatalf("stale report accepted: %+v", failure)
 	}
 }
