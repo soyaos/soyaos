@@ -9,7 +9,7 @@ require (
 	github.com/soyaos/soyaos/pkg/artifact v0.1.0-alpha.4
 	github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.3
 	github.com/soyaos/soyaos/pkg/connectors v0.1.0-alpha.3
-	github.com/soyaos/soyaos/pkg/control v0.1.0-alpha.10
+	github.com/soyaos/soyaos/pkg/control v0.1.0-alpha.11
 	github.com/soyaos/soyaos/pkg/kernel v0.1.0-alpha.9
 	github.com/soyaos/soyaos/pkg/llmcall v0.1.0-alpha.8
 	github.com/soyaos/soyaos/pkg/mesh v0.1.0-alpha.2

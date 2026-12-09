@@ -2,7 +2,7 @@
   "schema": 1,
   "modules": {
     "cmd/soyactl": "v0.1.0-alpha.3",
-    "cmd/soyaos": "v0.1.0-alpha.12",
+    "cmd/soyaos": "v0.1.0-alpha.13",
     "cmd/soyaos-moon": "v0.1.0-alpha.3",
     "cmd/soyaos-planet": "v0.1.0-alpha.3",
     "pkg/artifact": "v0.1.0-alpha.4",

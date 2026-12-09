@@ -139,13 +139,13 @@ func (p *moonProductionStudio) install(w http.ResponseWriter, r *http.Request) {
 
 	r.Body = http.MaxBytesReader(w, r.Body, moonProductionArchiveLimit+(64<<10))
 	if r.ParseMultipartForm(1<<20) != nil {
-		moonError(w, http.StatusBadRequest, "Upload a signed SoyaPack of at most 34 MiB.")
+		moonError(w, http.StatusBadRequest, "Upload a SoyaPack of at most 34 MiB.")
 		return
 	}
 	defer r.MultipartForm.RemoveAll()
 	pack, header, err := r.FormFile("pack")
 	if err != nil {
-		moonError(w, http.StatusBadRequest, "Choose a signed SoyaPack.")
+		moonError(w, http.StatusBadRequest, "Choose a SoyaPack.")
 		return
 	}
 	defer pack.Close()
@@ -154,7 +154,7 @@ func (p *moonProductionStudio) install(w http.ResponseWriter, r *http.Request) {
 	_, zoneErr := time.LoadLocation(tz)
 	if header.Size == 0 || header.Size > moonProductionArchiveLimit || !moonProjectID.MatchString(project) ||
 		timeErr != nil || parsedTime.Format("15:04") != at || zoneErr != nil || tz == "" || tz == "Local" {
-		moonError(w, http.StatusBadRequest, "Enter a valid Project ID, HH:MM, IANA time zone and signed SoyaPack.")
+		moonError(w, http.StatusBadRequest, "Enter a valid Project ID, HH:MM, IANA time zone and SoyaPack.")
 		return
 	}
 	p.studio.link.mu.Lock()
@@ -183,7 +183,7 @@ func (p *moonProductionStudio) install(w http.ResponseWriter, r *http.Request) {
 
 	policy := control.MoonSourcePolicy{
 		MoonID: moonID, StateDir: filepath.Join(dir, "artifacts"),
-		TrustedKey: r.PostFormValue("trusted_key"), BuilderImage: r.PostFormValue("builder_image"),
+		TrustedKey: r.PostFormValue("trusted_key"), AllowUnsigned: true, BuilderImage: r.PostFormValue("builder_image"),
 		Connections: map[string]string{
 			soyapack.MoonKubernetesLogs: r.PostFormValue("kubernetes_logs"),
 			soyapack.MoonDingTalkSend:   r.PostFormValue("dingtalk_send"),
@@ -199,12 +199,12 @@ func (p *moonProductionStudio) install(w http.ResponseWriter, r *http.Request) {
 
 	release, err := policy.PublishMoonSource(r.Context(), pack)
 	if err != nil {
-		moonError(w, http.StatusUnprocessableEntity, "Cannot verify or build the SoyaPack. Check its signature, builder digest, target and grants.")
+		moonError(w, http.StatusUnprocessableEntity, "Cannot validate or build the SoyaPack. Check its builder digest, target and connection grants.")
 		return
 	}
 	if !slices.Contains(release.Capabilities, soyapack.MoonKubernetesLogs) ||
 		!slices.Contains(release.Capabilities, soyapack.MoonDingTalkSend) {
-		moonError(w, http.StatusUnprocessableEntity, "The signed pack must declare both production connections.")
+		moonError(w, http.StatusUnprocessableEntity, "The source pack must declare both production connections.")
 		return
 	}
 	name, _, _ := strings.Cut(release.Release, "@")

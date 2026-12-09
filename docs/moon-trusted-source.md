@@ -1,8 +1,8 @@
-# 可信 Moon 部署签名源码包
+# Moon 部署生产源码包
 
-`trusted-moon-v1` 适用于由 Moon 运维者审阅并签名的原生 Go 程序。发布时复用离线构建容器，并以当前 Moon 的 Go 平台为目标。运行时复用 `soya moon run-native`，直接启动已验证的产物。本机的 launchd 等调度器可调用同一个入口。
+`trusted-moon-v1` 适用于由 Moon 运维者审阅的原生 Go 程序。发布时复用离线构建容器，并以当前 Moon 的 Go 平台为目标。运行时复用 `soya moon run-native`，直接启动已验证的产物。本机的 launchd 等调度器可调用同一个入口。
 
-## 签名和封包
+## 使用 CLI 签名和封包
 
 可从 [脱敏样例](../examples/trusted-moon-source) 开始。它把本地文件当作 Kubernetes 日志和钉钉投递的替身，生成不包含日志内容的报告。
 
@@ -17,13 +17,13 @@ soya agent build examples/trusted-moon-source
 
 ## 本机发布
 
-也可以在 Cloud Studio 的「Agent → 生产源码 Agent」选择同项目的在线 Moon，在目标设备打开链接。使用 Moon 管理密钥进入本机 Studio，填写签名公钥、已预加载的固定构建镜像摘要，以及两份仅运行账号可读的连接文件的绝对路径。上传已签名的 `.spk`。此流程使用默认的 Moon 启动方式，已有 `--native-schedule` 配置的 Moon 请继续使用原有调度管理。
+在 Cloud Studio 审阅源码后下载 SoyaPack，从「生产源码 Agent」选择同项目的在线 Moon，在目标设备打开链接。使用 Moon 管理密钥进入本机 Studio，上传下载的 `.spk`，填写已预加载的固定构建镜像摘要，以及两份仅运行账号可读的连接文件的绝对路径。Studio 部署通过本机管理员授权，校验包内容并记录源码和产物摘要，无需签名。此流程使用默认的 Moon 启动方式，已有 `--native-schedule` 配置的 Moon 请继续使用原有调度管理。
 
 支持 Studio 生产部署的包须声明 `kubernetes.logs` 和 `dingtalk.send`，支持 `dry-run`、`check-delivery` 和 `deliver` 三种模式。`check-delivery` 只验证应用认证，禁止上传附件或发送消息。Studio 保存预检报告供下载核对，部署成功后调度保持暂停。凭据留在 Moon 本机。已授权的 Project 可在 Cloud Studio 查看运行状态，完整图表报告在本机 Studio 下载。
 
 在切换窗口内确认旧调度已停且没有在途运行、核对最近一次投递，然后在目标 Moon 点「启用下一次定时」。此操作从下一个计划时点开始。投递结果未知时，Moon 暂停新调度，由运维者核对实际回执后记录结果并恢复。回退前先暂停接管方、确认没有在途运行，再从下一次未投递时点恢复旧调度。
 
-在目标 Moon 预先加载允许的 Go 构建镜像，镜像的 Go 版本须精确匹配 `source.toolchain`。保存一份仅运维者可写的 JSON 策略，替换其中的示例值。
+使用签名包的 CLI 流程时，在目标 Moon 预先加载允许的 Go 构建镜像，镜像的 Go 版本须精确匹配 `source.toolchain`。保存一份仅运维者可写的 JSON 策略，替换其中的示例值。
 
 ```json
 {
@@ -63,4 +63,4 @@ soya moon publish-source --config "$MOON_POLICY" \
 
 预先创建报告的父目录，然后运行 `soya moon run-native --job "$MOON_JOB"`。默认模式为 `dry-run`，只向子进程传入已声明且获批的 Kubernetes 配置路径。成功后，Moon 原子保存 stdout 报告，保留权限 `0600`。失败时保留先前的报告。命令行仅显示完成或退出状态。
 
-确认试跑后，可在需要实际投递的任务文件中加入 `"deliver": true`。该模式要求签名清单和本机策略都授权 `dingtalk.send`，随后为程序提供 `SOYA_MOON_DINGTALK_CONFIG`，由程序负责投递。Moon 不继承父进程的凭据和模型环境变量，也不会调用模型。原生代码拥有 Moon 运行账号的系统权限，必须审阅签名内容，并确保程序只使用获批的本机配置、遵守 `SOYA_MOON_MODE`，以及只把面向读者的报告写到 stdout。
+确认试跑后，可在需要实际投递的任务文件中加入 `"deliver": true`。该模式要求源码清单和本机策略都授权 `dingtalk.send`，随后为程序提供 `SOYA_MOON_DINGTALK_CONFIG`，由程序负责投递。Moon 不继承父进程的凭据和模型环境变量，也不会调用模型。原生代码拥有 Moon 运行账号的系统权限，必须审阅源码内容，并确保程序只使用获批的本机配置、遵守 `SOYA_MOON_MODE`，以及只把面向读者的报告写到 stdout。

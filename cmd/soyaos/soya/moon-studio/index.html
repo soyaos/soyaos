@@ -20,14 +20,13 @@
 <h2>生产源码 Agent</h2>
 <form id="production-install">
 <label>Cloud Studio 项目 ID<input name="project" required maxlength="36"></label>
-<label>已审核签名的 SoyaPack<input type="file" name="pack" accept=".spk" required></label>
-<label>签名公钥（32 字节，Base64）<input name="trusted_key" required maxlength="44" autocomplete="off"></label>
+<label>已审核的 SoyaPack<input type="file" name="pack" accept=".spk" required></label>
 <label>本机已加载的 Go 构建镜像摘要<input name="builder_image" required maxlength="256" placeholder="golang@sha256:…"></label>
 <label>kubernetes.logs · 专用 kubeconfig 的本机绝对路径<input name="kubernetes_logs" required autocomplete="off"></label>
 <label>dingtalk.send · 投递配置的本机绝对路径<input name="dingtalk_send" required autocomplete="off"></label>
 <label>每日运行时间<input name="time" type="time" value="07:00" required></label>
 <label>IANA 时区<input name="time_zone" value="Asia/Shanghai" required></label>
-<button>验签、无投递预检并安装</button>
+<button>无投递预检并安装</button>
 </form>
 <div id="production-installed" hidden>
 <p id="production-release"></p>

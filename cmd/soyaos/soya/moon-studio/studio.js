@@ -146,7 +146,7 @@ productionForm.addEventListener("submit", (event) => {
   run(event.submitter, async () => {
     const body = new FormData(productionForm);
     body.set("expected_moon", productionParams.get("moon") || "");
-    status.textContent = "正在验签、构建和预检…";
+    status.textContent = "正在校验源码包、构建和预检…";
     const response = await fetch("/moon/api/production-source", { method: "POST", headers: { Authorization: "Bearer " + key }, body });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "部署失败");
