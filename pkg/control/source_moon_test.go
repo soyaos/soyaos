@@ -98,6 +98,37 @@ func TestMoonSourcePublication(t *testing.T) {
 	}
 }
 
+func TestMoonStudioSourcePublicationWithoutSigningKey(t *testing.T) {
+	if runtime.GOOS != "darwin" && runtime.GOOS != "linux" {
+		t.Skip("unsupported native Moon target")
+	}
+	policy, _, tree := moonSourceFixture(t)
+	policy.AllowUnsigned = true
+	delete(tree, "source.sig")
+	build := func(context.Context, string, sourceBuildInputs) ([]byte, error) {
+		return []byte("native artifact"), nil
+	}
+	ctx := context.Background()
+	if _, err := policy.publish(ctx, archiveMoonSourceFixture(t, tree), build); err == nil {
+		t.Fatal("a configured public key must still require a signature")
+	}
+	policy.TrustedKey = ""
+	release, err := policy.publish(ctx, archiveMoonSourceFixture(t, tree), build)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := policy.LoadMoonSource(release.Release); err != nil {
+		t.Fatal(err)
+	}
+	source := filepath.Join(policy.StateDir, release.Release, "source", "main.go")
+	if err := os.WriteFile(source, []byte("package main\n// changed\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := policy.LoadMoonSource(release.Release); err == nil {
+		t.Fatal("Moon accepted modified source")
+	}
+}
+
 func moonSourceFixture(t *testing.T) (MoonSourcePolicy, ed25519.PrivateKey, fstest.MapFS) {
 	t.Helper()
 	public, private, err := ed25519.GenerateKey(nil)

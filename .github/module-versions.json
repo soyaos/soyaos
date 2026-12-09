@@ -8,7 +8,7 @@
     "pkg/artifact": "v0.1.0-alpha.4",
     "pkg/auth": "v0.1.0-alpha.3",
     "pkg/connectors": "v0.1.0-alpha.3",
-    "pkg/control": "v0.1.0-alpha.10",
+    "pkg/control": "v0.1.0-alpha.11",
     "pkg/dispatcher": "v0.1.0-alpha.1",
     "pkg/factory": "v0.1.0-alpha.7",
     "pkg/kernel": "v0.1.0-alpha.9",

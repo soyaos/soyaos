@@ -18,13 +18,14 @@ import (
 )
 
 // MoonSourcePolicy is supplied by the local operator. Connections are absolute
-// paths to private host configuration files, keyed by signed capability name.
+// paths to private host configuration files, keyed by capability name.
 type MoonSourcePolicy struct {
-	MoonID       string            `json:"moon_id"`
-	StateDir     string            `json:"state_dir"`
-	TrustedKey   string            `json:"trusted_key"`
-	BuilderImage string            `json:"builder_image"`
-	Connections  map[string]string `json:"connections"`
+	MoonID        string            `json:"moon_id"`
+	StateDir      string            `json:"state_dir"`
+	TrustedKey    string            `json:"trusted_key,omitempty"`
+	AllowUnsigned bool              `json:"allow_unsigned,omitempty"`
+	BuilderImage  string            `json:"builder_image"`
+	Connections   map[string]string `json:"connections"`
 }
 
 // MoonSourceRelease identifies an immutable native publication on one Moon.
@@ -41,7 +42,7 @@ type MoonSourceRelease struct {
 	Capabilities    []string `json:"capabilities,omitempty"`
 }
 
-// PublishMoonSource verifies and builds a signed native pack on its target Moon.
+// PublishMoonSource validates and builds a native pack on its target Moon.
 func (p MoonSourcePolicy) PublishMoonSource(ctx context.Context, pack io.Reader) (MoonSourceRelease, error) {
 	return p.publish(ctx, pack, buildSource)
 }
@@ -116,7 +117,7 @@ func (p MoonSourcePolicy) reuse(dir string, want MoonSourceRelease) (MoonSourceR
 	return record, nil
 }
 
-// LoadMoonSource revalidates the signed pack, current grants, and exact native
+// LoadMoonSource revalidates the source inventory, current grants, and exact native
 // artifact before returning the bytes to the local Moon runner.
 func (p MoonSourcePolicy) LoadMoonSource(release string) (MoonSourceRelease, []byte, error) {
 	if err := p.validate(); err != nil {
@@ -171,17 +172,33 @@ func sameMoonSourceRelease(a, b MoonSourceRelease) bool {
 }
 
 func (p MoonSourcePolicy) validate() error {
-	key, err := base64.StdEncoding.DecodeString(p.TrustedKey)
-	if err != nil || len(key) != ed25519.PublicKeySize || !sourceImageDigest.MatchString(p.BuilderImage) ||
-		p.MoonID == "" || !filepath.IsAbs(p.StateDir) {
-		return errors.New("trusted Moon source requires a Moon ID, private absolute state directory, approved builder digest and Ed25519 key")
+	if !sourceImageDigest.MatchString(p.BuilderImage) || p.MoonID == "" || !filepath.IsAbs(p.StateDir) {
+		return errors.New("trusted Moon source requires a Moon ID, private absolute state directory and approved builder digest")
+	}
+	if p.TrustedKey != "" || !p.AllowUnsigned {
+		key, err := base64.StdEncoding.DecodeString(p.TrustedKey)
+		if err != nil || len(key) != ed25519.PublicKeySize {
+			return errors.New("signed Moon source requires an Ed25519 public key")
+		}
 	}
 	return nil
 }
 
+func (p MoonSourcePolicy) sourceDigest(tree string) (string, error) {
+	source := os.DirFS(tree)
+	if p.TrustedKey != "" || !p.AllowUnsigned {
+		key, _ := base64.StdEncoding.DecodeString(p.TrustedKey)
+		return soyapack.VerifySource(source, key)
+	}
+	inventory, err := soyapack.SourceInventory(source)
+	if err != nil {
+		return "", err
+	}
+	return digestBytes(inventory), nil
+}
+
 func (p MoonSourcePolicy) verify(dir string) (MoonSourceRelease, error) {
-	key, _ := base64.StdEncoding.DecodeString(p.TrustedKey)
-	digest, err := soyapack.VerifySource(os.DirFS(dir), key)
+	digest, err := p.sourceDigest(dir)
 	if err != nil {
 		return MoonSourceRelease{}, err
 	}
