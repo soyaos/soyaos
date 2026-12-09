@@ -30,6 +30,7 @@ type moonStudio struct {
 	mu             sync.Mutex
 	link           moonLink
 	nativeSchedule *moonNativeSchedule
+	production     *moonProductionStudio
 	sources        *studioSources
 }
 
@@ -58,6 +59,9 @@ func (s *moonStudio) api() http.Handler {
 		mux.HandleFunc("GET /moon/api/native-schedule", s.nativeSchedule.readStatus)
 		mux.HandleFunc("POST /moon/api/native-schedule/{action}", s.nativeSchedule.handleAction)
 	}
+	if s.production != nil {
+		s.production.register(mux)
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		key, bearer := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if _, err := moonVerifier(s.admin).Verify(r.Context(), key); !bearer || err != nil {
@@ -66,6 +70,15 @@ func (s *moonStudio) api() http.Handler {
 		}
 		mux.ServeHTTP(w, r)
 	})
+}
+
+func (s *moonStudio) nativeTask() *moonNativeSchedule {
+	if s.production != nil {
+		if installed := s.production.current.Load(); installed != nil {
+			return installed.schedule
+		}
+	}
+	return s.nativeSchedule
 }
 
 func moonJSON(w http.ResponseWriter, status int, value any) {

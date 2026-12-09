@@ -40,6 +40,7 @@ func (s *moonStudio) runStudioSourceCommand(ctx context.Context, body []byte) (i
 	}
 	key := input.Project + "/" + input.Agent
 	current := s.sources.current(key)
+	native := s.nativeTask()
 	switch input.Mode {
 	case "status":
 		return 200, current.release
@@ -50,11 +51,11 @@ func (s *moonStudio) runStudioSourceCommand(ctx context.Context, body []byte) (i
 		schedule := current.schedule
 		kind := "source"
 		if current.kernel == nil {
-			if s.nativeSchedule == nil || s.nativeSchedule.spec.ChatProject != input.Project ||
-				s.nativeSchedule.spec.Name != input.Agent {
+			if native == nil || native.spec.ChatProject != input.Project ||
+				native.spec.Name != input.Agent {
 				return reject(404, "No published source or bound native schedule was found.")
 			}
-			schedule = s.nativeSchedule
+			schedule = native
 			kind = "native"
 		}
 		if input.Reason == "failure" && (schedule == nil || !schedule.repeatedChatFailure()) {
@@ -90,8 +91,7 @@ func (s *moonStudio) runStudioSourceCommand(ctx context.Context, body []byte) (i
 			len(input.Sample) > 8192 || len(input.Expected) > 8192 || input.Expected == "" {
 			return reject(400, "A signed source pack and expected fixture result are required.")
 		}
-		if s.nativeSchedule != nil && s.nativeSchedule.spec.ChatProject == input.Project &&
-			s.nativeSchedule.spec.Name == input.Agent {
+		if native != nil && native.spec.ChatProject == input.Project && native.spec.Name == input.Agent {
 			return reject(409, "This Agent identifier is already used by a local native schedule.")
 		}
 		namespace, prefix := moonRecordScope(ctx, "published")
@@ -121,8 +121,7 @@ func (s *moonStudio) runStudioSourceCommand(ctx context.Context, body []byte) (i
 		}
 		return 200, map[string][]byte{"pack": pack}
 	case "publish", "rollback":
-		if s.nativeSchedule != nil && s.nativeSchedule.spec.ChatProject == input.Project &&
-			s.nativeSchedule.spec.Name == input.Agent {
+		if native != nil && native.spec.ChatProject == input.Project && native.spec.Name == input.Agent {
 			return reject(409, "The native Agent is deployed and reviewed on its Moon.")
 		}
 		if !studioSourceDigest.MatchString(input.Digest) ||

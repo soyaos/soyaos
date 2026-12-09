@@ -88,7 +88,7 @@ func cmdMoon(args []string) error {
 	k.SetStateStore(state.NewBoltStore(db))
 	k.Register(kernel.EchoAgent)
 	studio := &moonStudio{db: db, kernel: k, admin: admin, dir: *dir}
-	if *nativeSchedule != "" {
+	{
 		scheduleStoreDir := filepath.Join(*dir, "native-schedules")
 		if err := os.MkdirAll(scheduleStoreDir, 0o700); err != nil {
 			return err
@@ -98,11 +98,19 @@ func cmdMoon(args []string) error {
 			return err
 		}
 		defer scheduleStore.Close()
-		studio.nativeSchedule, err = openMoonNativeSchedule(ctx, scheduleStore, *nativeSchedule)
-		if err != nil {
-			return err
+		if *nativeSchedule != "" {
+			studio.nativeSchedule, err = openMoonNativeSchedule(ctx, scheduleStore, *nativeSchedule)
+			if err != nil {
+				return err
+			}
+			defer studio.nativeSchedule.close()
+		} else {
+			studio.production, err = openMoonProductionStudio(ctx, studio, scheduleStore)
+			if err != nil {
+				return err
+			}
+			defer studio.production.close()
 		}
-		defer studio.nativeSchedule.close()
 	}
 	if err := studio.restore(ctx); err != nil {
 		return err

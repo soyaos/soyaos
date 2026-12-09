@@ -110,9 +110,83 @@ async function run(button, operation) {
 async function openWorkspace() {
   await refresh();
   await refreshNativeSchedule().catch(() => {});
+  await refreshProduction().catch(() => {});
   sessionStorage.setItem("soya-moon-admin", key);
   $("unlock").hidden = true;
   $("workspace").hidden = false;
+}
+
+const productionParams = new URLSearchParams(location.search);
+const productionForm = $("production-install");
+productionForm.elements.project.value = productionParams.get("project") || "";
+let productionRun;
+
+async function refreshProduction() {
+  const data = await api("production-source");
+  $("production-source").hidden = false;
+  productionForm.hidden = data.installed;
+  $("production-installed").hidden = !data.installed;
+  if (!data.installed) return;
+  const { release, schedule } = data;
+  $("production-release").textContent = [
+    release.release, release.target, "源码 " + release.source_sha256, "产物 " + release.artifact_sha256,
+  ].join(" · ");
+  $("production-schedule").textContent = schedule.paused ? "调度已暂停" : "下次定时 " + schedule.next_at;
+  productionRun = schedule.runs?.at(-1);
+  $("production-last-run").textContent = productionRun
+    ? [productionRun.id, productionRun.status, "模型调用 " + data.model_calls].join(" · ") : "";
+  $("production-report").hidden = productionRun?.status !== "completed";
+  $("production-pause").hidden = schedule.paused;
+  $("production-resume").hidden = !schedule.paused || productionRun?.status === "delivery_unknown";
+  $("production-resolve").hidden = productionRun?.status !== "delivery_unknown";
+}
+
+productionForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  run(event.submitter, async () => {
+    const body = new FormData(productionForm);
+    body.set("expected_moon", productionParams.get("moon") || "");
+    status.textContent = "正在验签、构建和预检…";
+    const response = await fetch("/moon/api/production-source", { method: "POST", headers: { Authorization: "Bearer " + key }, body });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "部署失败");
+    productionForm.reset();
+    await refreshProduction();
+    status.textContent = "无投递预检通过。调度已安装并保持暂停。";
+  });
+});
+
+for (const action of ["pause", "resume"]) {
+  $("production-" + action).addEventListener("click", (event) => {
+    if (action === "resume" && !confirm("旧调度已停止且没有在途运行，最近投递已核对。确认由这台 Moon 接管下一次定时？")) return;
+    run(event.currentTarget, async () => {
+      await api("production-source/" + action, "POST", {}, true);
+      await refreshProduction();
+    });
+  });
+}
+
+$("production-refresh").addEventListener("click", (event) => run(event.currentTarget, refreshProduction));
+$("production-resolve").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const delivered = event.currentTarget.elements.delivered.value === "yes";
+  run(event.submitter, async () => {
+    await api("production-source/resolve", "POST", { id: productionRun.id, delivered }, true);
+    await refreshProduction();
+  });
+});
+
+for (const [id, kind] of [["production-preflight", "preflight"], ["production-report", "latest"]]) {
+  $(id).addEventListener("click", (event) => run(event.currentTarget, async () => {
+    const response = await fetch("/moon/api/production-source/report/" + kind, { headers: { Authorization: "Bearer " + key } });
+    if (!response.ok) throw new Error("暂时没有可下载的报告。");
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = kind + ".json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }));
 }
 
 async function refreshNativeSchedule() {

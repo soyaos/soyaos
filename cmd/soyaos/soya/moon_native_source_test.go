@@ -34,6 +34,7 @@ set -eu
 test -z "${OPENAI_API_KEY-}${DINGTALK_WEBHOOK-}"
 case "$SOYA_MOON_MODE" in
   dry-run) test -z "${SOYA_MOON_DINGTALK_CONFIG-}" ;;
+  check-delivery) test -z "${KUBECONFIG-}"; test -r "$SOYA_MOON_DINGTALK_CONFIG"; exit 0 ;;
   deliver) cat "$KUBECONFIG" > "$(cat "$SOYA_MOON_DINGTALK_CONFIG")" ;;
   *) exit 5 ;;
 esac
@@ -74,6 +75,15 @@ printf 'diagnostic with an example secret\n' >&2
 		}
 	}
 	assertReport(job.Source.Report)
+
+	check := *job.Source
+	check.CheckDelivery, check.Report = true, filepath.Join(root, "delivery-check")
+	if err := check.runVerified(ctx, policy, release, binary); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(sent); !os.IsNotExist(err) {
+		t.Fatalf("authentication check unexpectedly delivered: %v", err)
+	}
 
 	job.Source.Deliver = true
 	if err := job.Source.runVerified(ctx, policy, control.MoonSourceRelease{Capabilities: release.Capabilities[:1]}, binary); err == nil {

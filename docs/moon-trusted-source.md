@@ -17,6 +17,12 @@ soya agent build examples/trusted-moon-source
 
 ## 本机发布
 
+也可以在 Cloud Studio 的「Agent → 生产源码 Agent」选择同项目的在线 Moon，在目标设备打开链接。使用 Moon 管理密钥进入本机 Studio，填写签名公钥、已预加载的固定构建镜像摘要，以及两份仅运行账号可读的连接文件的绝对路径。上传已签名的 `.spk`。此流程使用默认的 Moon 启动方式，已有 `--native-schedule` 配置的 Moon 请继续使用原有调度管理。
+
+支持 Studio 生产部署的包须声明 `kubernetes.logs` 和 `dingtalk.send`，支持 `dry-run`、`check-delivery` 和 `deliver` 三种模式。`check-delivery` 只验证应用认证，禁止上传附件或发送消息。Studio 保存预检报告供下载核对，部署成功后调度保持暂停。凭据留在 Moon 本机。已授权的 Project 可在 Cloud Studio 查看运行状态，完整图表报告在本机 Studio 下载。
+
+在切换窗口内确认旧调度已停且没有在途运行、核对最近一次投递，然后在目标 Moon 点「启用下一次定时」。此操作从下一个计划时点开始。投递结果未知时，Moon 暂停新调度，由运维者核对实际回执后记录结果并恢复。回退前先暂停接管方、确认没有在途运行，再从下一次未投递时点恢复旧调度。
+
 在目标 Moon 预先加载允许的 Go 构建镜像，镜像的 Go 版本须精确匹配 `source.toolchain`。保存一份仅运维者可写的 JSON 策略，替换其中的示例值。
 
 ```json

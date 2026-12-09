@@ -19,15 +19,17 @@ import (
 )
 
 type moonNativeSourceJob struct {
-	Config  string `json:"config"`
-	Release string `json:"release"`
-	Report  string `json:"report"`
-	Deliver bool   `json:"deliver,omitempty"`
+	Config        string `json:"config"`
+	Release       string `json:"release"`
+	Report        string `json:"report"`
+	Deliver       bool   `json:"deliver,omitempty"`
+	CheckDelivery bool   `json:"check_delivery,omitempty"`
 }
 
 func (job moonNativeJob) validateSource() error {
 	if job.Executable != "" || len(job.Args) != 0 || !filepath.IsAbs(job.Source.Config) ||
-		!filepath.IsAbs(job.Source.Report) || job.Source.Release == "" {
+		!filepath.IsAbs(job.Source.Report) || job.Source.Release == "" ||
+		(job.Source.Deliver && job.Source.CheckDelivery) {
 		return errors.New("Moon source job requires a release and absolute config and report paths")
 	}
 	return nil
@@ -131,19 +133,24 @@ func (job moonNativeSourceJob) runVerified(ctx context.Context, policy control.M
 
 func (job moonNativeSourceJob) environment(dir string, policy control.MoonSourcePolicy, release control.MoonSourceRelease) ([]string, error) {
 	mode := "dry-run"
-	if job.Deliver {
+	if job.Deliver || job.CheckDelivery {
 		if !slices.Contains(release.Capabilities, soyapack.MoonDingTalkSend) {
 			return nil, errors.New("Moon source delivery requires the signed dingtalk.send capability")
 		}
 		mode = "deliver"
+		if job.CheckDelivery {
+			mode = "check-delivery"
+		}
 	}
 	env := []string{"HOME=" + dir, "TMPDIR=" + dir, "PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin", "SOYA_MOON_MODE=" + mode}
 	for _, capability := range release.Capabilities {
 		switch capability {
 		case soyapack.MoonKubernetesLogs:
-			env = append(env, "KUBECONFIG="+policy.Connections[capability])
+			if !job.CheckDelivery {
+				env = append(env, "KUBECONFIG="+policy.Connections[capability])
+			}
 		case soyapack.MoonDingTalkSend:
-			if job.Deliver {
+			if job.Deliver || job.CheckDelivery {
 				env = append(env, "SOYA_MOON_DINGTALK_CONFIG="+policy.Connections[capability])
 			}
 		}

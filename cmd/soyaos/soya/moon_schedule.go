@@ -43,6 +43,7 @@ type moonNativeScheduleSpec struct {
 	Preflight   *moonNativeJob `json:"preflight,omitempty"`
 	Artifact    string         `json:"artifact,omitempty"`
 	Standby     bool           `json:"standby,omitempty"`
+	startPaused bool
 }
 
 type moonNativeRun struct {
@@ -177,6 +178,7 @@ func (s *moonNativeSchedule) restore(now time.Time) error {
 		}
 		state.Node = hex.EncodeToString(id[:])
 		state.Standby = s.spec.Standby
+		state.Paused = s.spec.startPaused
 	}
 	// A target reload may change its local paths or credentials.
 	state.Prepared = nil
@@ -193,6 +195,9 @@ func (s *moonNativeSchedule) restore(now time.Time) error {
 			record.Status, record.FinishedAt, record.FailureCode = nativeCollectionFail, now, "collection_interrupted"
 		case nativeDelivering:
 			record.Status, record.FinishedAt, record.FailureCode = nativeDeliveryUnknown, now, "delivery_outcome_unknown"
+			if s.spec.startPaused {
+				state.Paused = true
+			}
 		}
 	}
 	return s.save(state)
@@ -262,6 +267,22 @@ func (s *moonNativeSchedule) execute() {
 	if !s.record(nativeCollecting, false, "") {
 		return
 	}
+	if s.spec.startPaused {
+		// The signed entry point collects and delivers in one invocation.
+		// Persist the delivery boundary before calling it, and never retry it.
+		if s.record(nativeDelivering, false, "") {
+			err := s.run(s.ctx, s.spec.Collect)
+			switch {
+			case err == nil && hasMoonRunReport(s.spec.Artifact):
+				s.record(nativeCompleted, true, "")
+			case errors.Is(err, errMoonNativeStart), errors.Is(err, moonNativeExitError(65)):
+				s.record(nativeDeliveryFail, false, "delivery_not_sent")
+			default:
+				s.record(nativeDeliveryUnknown, false, "delivery_outcome_unknown")
+			}
+		}
+		return
+	}
 	err := s.run(s.ctx, s.spec.Collect)
 	if errors.Is(err, moonNativeExitError(75)) && s.ctx.Err() == nil {
 		err = s.run(s.ctx, s.spec.Collect)
@@ -306,6 +327,11 @@ func (s *moonNativeSchedule) execute() {
 	}
 }
 
+func hasMoonRunReport(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular() && info.Size() > 0
+}
+
 func (s *moonNativeSchedule) record(status string, collected bool, failure string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -325,9 +351,15 @@ func (s *moonNativeSchedule) record(status string, collected bool, failure strin
 	default:
 		record.FinishedAt = now
 	}
+	if status == nativeDeliveryUnknown && s.spec.startPaused {
+		state.Paused = true
+	}
 	if err := s.save(state); err != nil {
 		fmt.Fprintln(os.Stderr, "Moon native schedule could not record a run result")
 		return false
+	}
+	if status == nativeDeliveryUnknown && s.spec.startPaused {
+		_ = s.arm()
 	}
 	return true
 }
@@ -350,6 +382,13 @@ func (s *moonNativeSchedule) setPaused(paused bool, now time.Time) error {
 	state := s.state
 	if state.Paused == paused {
 		return nil
+	}
+	if !paused && s.spec.startPaused {
+		for _, run := range state.Runs {
+			if run.Status == nativeDeliveryUnknown || run.Status == nativeDelivering {
+				return errNativeScheduleUnavailable
+			}
+		}
 	}
 	state.Paused = paused
 	if !paused {

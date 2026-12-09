@@ -16,6 +16,38 @@
 </form>
 <p id="status" role="status"></p>
 <div id="workspace" hidden>
+<section id="production-source" hidden>
+<h2>生产源码 Agent</h2>
+<form id="production-install">
+<label>Cloud Studio 项目 ID<input name="project" required maxlength="36"></label>
+<label>已审核签名的 SoyaPack<input type="file" name="pack" accept=".spk" required></label>
+<label>签名公钥（32 字节，Base64）<input name="trusted_key" required maxlength="44" autocomplete="off"></label>
+<label>本机已加载的 Go 构建镜像摘要<input name="builder_image" required maxlength="256" placeholder="golang@sha256:…"></label>
+<label>kubernetes.logs · 专用 kubeconfig 的本机绝对路径<input name="kubernetes_logs" required autocomplete="off"></label>
+<label>dingtalk.send · 投递配置的本机绝对路径<input name="dingtalk_send" required autocomplete="off"></label>
+<label>每日运行时间<input name="time" type="time" value="07:00" required></label>
+<label>IANA 时区<input name="time_zone" value="Asia/Shanghai" required></label>
+<button>验签、无投递预检并安装</button>
+</form>
+<div id="production-installed" hidden>
+<p id="production-release"></p>
+<p id="production-schedule"></p>
+<p id="production-last-run"></p>
+<div class="actions">
+<button id="production-preflight" type="button">下载预检报告</button>
+<button id="production-report" type="button" hidden>下载正式报告</button>
+<button id="production-resume" type="button">启用下一次定时</button>
+<button id="production-pause" type="button">暂停调度</button>
+<button id="production-refresh" type="button">刷新状态</button>
+</div>
+<form id="production-resolve" hidden>
+<label>核对钉钉后记录实际投递结果
+<select name="delivered" required><option value="">请选择</option><option value="yes">已投递</option><option value="no">无投递</option></select>
+</label>
+<button>记录回执</button>
+</form>
+</div>
+</section>
 <section>
 <h2>Agent</h2>
 <label>草稿<select id="drafts"><option value="">新建 Agent</option></select></label>
