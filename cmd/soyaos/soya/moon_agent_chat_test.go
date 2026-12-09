@@ -60,3 +60,20 @@ func TestAgentChatReportRequiresBoundProjectAndFreshArtifact(t *testing.T) {
 		t.Fatalf("stale report accepted: %+v", failure)
 	}
 }
+
+func TestAgentChatRevisionRequiresRepeatedMatchingFailure(t *testing.T) {
+	schedule := &moonNativeSchedule{}
+	run := moonNativeRun{Status: nativeCollectionFail, FailureCode: "temporary_collection_failure"}
+	schedule.state.Runs = append(schedule.state.Runs, run)
+	if schedule.repeatedChatFailure() {
+		t.Fatal("a single transient failure qualified for revision")
+	}
+	schedule.state.Runs = append(schedule.state.Runs, moonNativeRun{Status: nativeCollectionFail, FailureCode: "report_missing"})
+	if schedule.repeatedChatFailure() {
+		t.Fatal("unrelated failures qualified as repeated")
+	}
+	schedule.state.Runs = append(schedule.state.Runs, moonNativeRun{Status: nativeCollectionFail, FailureCode: "report_missing"})
+	if !schedule.repeatedChatFailure() {
+		t.Fatal("matching repeated failures did not qualify")
+	}
+}

@@ -104,6 +104,12 @@ func (s *studioSources) trial(ctx context.Context, key, name string, pack []byte
 	if err != nil {
 		return studioSourceCandidate{}, err
 	}
+	current := s.current(key)
+	if base, exists := manifest.Extensions["x-studio-base"]; exists {
+		if base, ok := base.(string); !ok || !studioSourceDigest.MatchString(base) || base != current.release.Digest {
+			return studioSourceCandidate{}, errors.New("the source revision is based on another release")
+		}
+	}
 	at, zone, err := studioSourceSchedule(manifest)
 	if err != nil {
 		return studioSourceCandidate{}, err
@@ -117,7 +123,7 @@ func (s *studioSources) trial(ctx context.Context, key, name string, pack []byte
 		return studioSourceCandidate{}, err
 	}
 	candidate := studioSourceCandidate{
-		Expected: expected, studioSourceTrial: trial, Base: s.current(key).release.Digest, Agent: name,
+		Expected: expected, studioSourceTrial: trial, Base: current.release.Digest, Agent: name,
 		Version: manifest.Version, At: at, TimeZone: zone,
 	}
 	// Keep the exact reviewed archive and its receipt tied to one build.
@@ -184,14 +190,14 @@ func (s *studioSources) enableSchedule(key string, source activeStudioSource) (a
 	return source, err
 }
 
-func (s *studioSources) publish(ctx context.Context, key, digest, expectedBase string) (studioSourceRelease, error) {
+func (s *studioSources) switchRelease(ctx context.Context, key, digest, expectedBase string, rollback bool) (studioSourceRelease, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	current := s.active[key]
 	if current.release.Digest == digest {
 		return current.release, nil
 	}
-	if current.release.Digest != expectedBase {
+	if current.release.Digest != expectedBase || (rollback && current.release.Previous != digest) {
 		return studioSourceRelease{}, errors.New("the current release changed; review the changes again")
 	}
 	release := studioSourceRelease{Digest: digest, Previous: current.release.Digest}
@@ -199,7 +205,7 @@ func (s *studioSources) publish(ctx context.Context, key, digest, expectedBase s
 	if err != nil {
 		return studioSourceRelease{}, err
 	}
-	if next.candidate.Base != expectedBase {
+	if !rollback && next.candidate.Base != expectedBase {
 		return studioSourceRelease{}, errors.New("run the candidate trial against the current release before publishing")
 	}
 	if current.kernel != nil && (current.candidate.At != next.candidate.At || current.candidate.TimeZone != next.candidate.TimeZone) {

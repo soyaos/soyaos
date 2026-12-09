@@ -52,6 +52,7 @@ type moonNativeRun struct {
 	CollectedAt time.Time `json:"collected_at,omitempty"`
 	FinishedAt  time.Time `json:"finished_at,omitempty"`
 	Status      string    `json:"status"`
+	FailureCode string    `json:"failure_code,omitempty"`
 	Artifact    string    `json:"artifact,omitempty"`
 }
 
@@ -189,9 +190,9 @@ func (s *moonNativeSchedule) restore(now time.Time) error {
 		record := &state.Runs[i]
 		switch record.Status {
 		case nativeCollecting:
-			record.Status, record.FinishedAt = nativeCollectionFail, now
+			record.Status, record.FinishedAt, record.FailureCode = nativeCollectionFail, now, "collection_interrupted"
 		case nativeDelivering:
-			record.Status, record.FinishedAt = nativeDeliveryUnknown, now
+			record.Status, record.FinishedAt, record.FailureCode = nativeDeliveryUnknown, now, "delivery_outcome_unknown"
 		}
 	}
 	return s.save(state)
@@ -258,7 +259,7 @@ func (s *moonNativeSchedule) trigger(now, scheduled time.Time) error {
 
 func (s *moonNativeSchedule) execute() {
 	defer s.wg.Done()
-	if !s.record(nativeCollecting, false) {
+	if !s.record(nativeCollecting, false, "") {
 		return
 	}
 	err := s.run(s.ctx, s.spec.Collect)
@@ -266,43 +267,52 @@ func (s *moonNativeSchedule) execute() {
 		err = s.run(s.ctx, s.spec.Collect)
 	}
 	if err != nil {
-		s.record(nativeCollectionFail, false)
+		code := "collection_execution_failed"
+		switch {
+		case errors.Is(err, moonNativeExitError(75)):
+			code = "temporary_collection_failure"
+		case errors.Is(err, errMoonNativeStart):
+			code = "collector_unavailable"
+		case s.ctx.Err() != nil:
+			code = "collection_interrupted"
+		}
+		s.record(nativeCollectionFail, false, code)
 		return
 	}
 	if s.spec.Artifact != "" {
 		if info, err := os.Stat(s.spec.Artifact); err != nil || !info.Mode().IsRegular() {
-			s.record(nativeCollectionFail, false)
+			s.record(nativeCollectionFail, false, "report_missing")
 			return
 		}
 	}
 	if s.spec.Deliver == nil {
-		s.record(nativeCompleted, true)
+		s.record(nativeCompleted, true, "")
 		return
 	}
 	if s.ctx.Err() != nil {
-		s.record(nativeDeliveryFail, true)
+		s.record(nativeDeliveryFail, true, "delivery_interrupted_before_start")
 		return
 	}
-	if !s.record(nativeDelivering, true) {
+	if !s.record(nativeDelivering, true, "") {
 		return
 	}
 	switch err := s.run(s.ctx, *s.spec.Deliver); {
 	case err == nil:
-		s.record(nativeCompleted, false)
+		s.record(nativeCompleted, false, "")
 	case errors.Is(err, errMoonNativeStart), errors.Is(err, moonNativeExitError(65)):
-		s.record(nativeDeliveryFail, false)
+		s.record(nativeDeliveryFail, false, "delivery_not_sent")
 	default:
-		s.record(nativeDeliveryUnknown, false)
+		s.record(nativeDeliveryUnknown, false, "delivery_outcome_unknown")
 	}
 }
 
-func (s *moonNativeSchedule) record(status string, collected bool) bool {
+func (s *moonNativeSchedule) record(status string, collected bool, failure string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	state := s.state
 	state.Runs = slices.Clone(state.Runs)
 	record := &state.Runs[len(state.Runs)-1]
-	record.Status = status
+	record.Status, record.FailureCode = status, failure
 	now := time.Now()
 	if collected {
 		record.CollectedAt = now
@@ -404,9 +414,9 @@ func (s *moonNativeSchedule) resolveDelivery(id string, delivered bool) error {
 			continue
 		}
 		if delivered {
-			record.Status = nativeCompleted
+			record.Status, record.FailureCode = nativeCompleted, ""
 		} else {
-			record.Status = nativeDeliveryFail
+			record.Status, record.FailureCode = nativeDeliveryFail, "delivery_not_sent"
 		}
 		state.Runs = slices.Clone(state.Runs)
 		state.Runs[index] = record

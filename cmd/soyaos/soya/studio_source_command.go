@@ -22,6 +22,7 @@ type studioSourceCommand struct {
 	Expected string `json:"expected"`
 	Digest   string `json:"digest"`
 	Base     string `json:"base"`
+	Reason   string `json:"reason"`
 }
 
 func (s *moonStudio) runStudioSourceCommand(ctx context.Context, body []byte) (int, any) {
@@ -42,6 +43,28 @@ func (s *moonStudio) runStudioSourceCommand(ctx context.Context, body []byte) (i
 	switch input.Mode {
 	case "status":
 		return 200, current.release
+	case "revision-context":
+		if input.Reason != "failure" && input.Reason != "request" {
+			return reject(400, "Choose a failure or a new request.")
+		}
+		schedule := current.schedule
+		kind := "source"
+		if current.kernel == nil {
+			if s.nativeSchedule == nil || s.nativeSchedule.spec.ChatProject != input.Project ||
+				s.nativeSchedule.spec.Name != input.Agent {
+				return reject(404, "No published source or bound native schedule was found.")
+			}
+			schedule = s.nativeSchedule
+			kind = "native"
+		}
+		if input.Reason == "failure" && (schedule == nil || !schedule.repeatedChatFailure()) {
+			return reject(409, "The latest failures have not repeated. Check the run history or request a specific change.")
+		}
+		diagnostics := json.RawMessage(`{"runs":[]}`)
+		if schedule != nil {
+			diagnostics = json.RawMessage(schedule.chatStatus())
+		}
+		return 200, map[string]any{"kind": kind, "digest": current.release.Digest, "diagnostics": diagnostics}
 	case "validate":
 		manifest, err := studioSourceManifest(input.Pack, input.Agent)
 		if err != nil {
@@ -97,12 +120,16 @@ func (s *moonStudio) runStudioSourceCommand(ctx context.Context, body []byte) (i
 			return reject(404, "A source package is unavailable.")
 		}
 		return 200, map[string][]byte{"pack": pack}
-	case "publish":
+	case "publish", "rollback":
+		if s.nativeSchedule != nil && s.nativeSchedule.spec.ChatProject == input.Project &&
+			s.nativeSchedule.spec.Name == input.Agent {
+			return reject(409, "The native Agent is deployed and reviewed on its Moon.")
+		}
 		if !studioSourceDigest.MatchString(input.Digest) ||
 			(input.Base != "" && !studioSourceDigest.MatchString(input.Base)) {
 			return reject(400, "A reviewed source package digest is required.")
 		}
-		release, err := s.sources.publish(ctx, key, input.Digest, input.Base)
+		release, err := s.sources.switchRelease(ctx, key, input.Digest, input.Base, input.Mode == "rollback")
 		if err != nil {
 			return reject(409, err.Error())
 		}

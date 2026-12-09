@@ -74,6 +74,27 @@ func TestStudioTrialAndPublishReuseVerifiedOfflineBuild(t *testing.T) {
 	if status, result := command(studioSourceCommand{Mode: "publish", Digest: digest}); status != 200 {
 		t.Fatalf("publish returned %d: %+v", status, result)
 	}
+	revised := studioSourceFixture(t, keyPath, "0.1.1", "revision report")
+	revisedDigest := fmt.Sprintf("%x", sha256.Sum256(revised))
+	if status, result := command(studioSourceCommand{Mode: "trial", Pack: revised, Expected: "revision report"}); status != 200 {
+		t.Fatalf("revision trial returned %d: %+v", status, result)
+	}
+	if current := sources.current(keyID).release.Digest; current != digest {
+		t.Fatal("candidate trial replaced the running version")
+	}
+	if status, _ := command(studioSourceCommand{Mode: "publish", Digest: revisedDigest}); status != 409 {
+		t.Fatalf("publication accepted a stale base: %d", status)
+	}
+	if status, result := command(studioSourceCommand{Mode: "publish", Digest: revisedDigest, Base: digest}); status != 200 {
+		t.Fatalf("revision publish returned %d: %+v", status, result)
+	}
+	if status, _ := command(studioSourceCommand{Mode: "rollback", Digest: digest, Base: digest}); status != 409 {
+		t.Fatalf("rollback accepted a stale base: %d", status)
+	}
+	if status, result := command(studioSourceCommand{Mode: "rollback", Digest: digest, Base: revisedDigest}); status != 200 {
+		t.Fatalf("rollback returned %d: %+v", status, result)
+	}
+
 	// Repeating or downloading the exact package never rebuilds or requires a model.
 	if status, _ := command(studioSourceCommand{Mode: "publish", Digest: digest}); status != 200 {
 		t.Fatalf("idempotent publish returned %d", status)
