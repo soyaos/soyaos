@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"os"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -36,7 +38,21 @@ func TestNativeMovePersistsOwnershipAndRollsBack(t *testing.T) {
 	if err := source.save(owner); err != nil {
 		t.Fatal(err)
 	}
-	targetServer := httptest.NewServer((&moonStudio{nativeSchedule: target, admin: "target-key"}).api())
+	targetAPI := (&moonStudio{nativeSchedule: target, admin: "target-key"}).api()
+	var lostReceipt atomic.Bool
+	targetServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/moon/api/native-schedule/receive" && !lostReceipt.Swap(true) {
+			// Simulate a proxy failure after the target has committed the handoff.
+			receipt := httptest.NewRecorder()
+			targetAPI.ServeHTTP(receipt, r)
+			if receipt.Code == http.StatusNoContent {
+				receipt.Code = http.StatusBadGateway
+			}
+			w.WriteHeader(receipt.Code)
+			return
+		}
+		targetAPI.ServeHTTP(w, r)
+	}))
 	defer targetServer.Close()
 	targetInput := moonNativeDestination{URL: targetServer.URL, Key: "target-key"}
 	if _, err := source.moveTo(context.Background(), targetInput, true); err != nil {
@@ -45,17 +61,20 @@ func TestNativeMovePersistsOwnershipAndRollsBack(t *testing.T) {
 	if !source.state.ownsSchedule() || target.state.ownsSchedule() {
 		t.Fatal("preflight changed ownership")
 	}
-	if _, err := source.moveTo(context.Background(), targetInput, false); err != nil {
-		t.Fatal(err)
+	if _, err := source.moveTo(context.Background(), targetInput, false); err == nil {
+		t.Fatal("the source should see an error when the target receipt is lost")
 	}
-	if _, err := source.moveTo(context.Background(), targetInput, false); err != nil {
-		t.Fatalf("retrying a completed handoff failed: %v", err)
+	if source.state.ownsSchedule() || !target.state.ownsSchedule() || target.state.Generation != 1 {
+		t.Fatal("the lost receipt changed execution ownership")
 	}
 	if err := source.restore(now); err != nil {
 		t.Fatal(err)
 	}
 	if err := source.trigger(now.Add(24*time.Hour), time.Time{}); !errors.Is(err, errNativeScheduleUnavailable) {
 		t.Fatalf("old Moon accepted an execution after restart: %v", err)
+	}
+	if _, err := source.moveTo(context.Background(), targetInput, false); err != nil {
+		t.Fatalf("retrying a completed handoff failed: %v", err)
 	}
 	if !target.state.ownsSchedule() || target.state.Generation != 1 ||
 		len(target.state.Runs) != 1 || target.state.Runs[0] != run {
