@@ -68,6 +68,10 @@ func (s *moonStudio) previewDraft(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *moonStudio) runPreview(ctx context.Context, input moonPreviewInput, emit func(string) error) *moonPreviewError {
+	return s.runMoonConversation(ctx, input, nil, emit)
+}
+
+func (s *moonStudio) runMoonConversation(ctx context.Context, input moonPreviewInput, history []llmcall.Message, emit func(string) error) *moonPreviewError {
 	if !input.Draft.valid() || strings.TrimSpace(input.Message) == "" || len(input.Message) > 8<<10 {
 		return &moonPreviewError{http.StatusBadRequest, "Enter a valid draft and a test message."}
 	}
@@ -97,7 +101,7 @@ func (s *moonStudio) runPreview(ctx context.Context, input moonPreviewInput, emi
 		defer close(chunks)
 		result <- k.ChatCompletionStream(ctx, id, llmcall.Request{
 			Model:    "soya:" + input.Draft.Name,
-			Messages: []llmcall.Message{{Role: "user", Content: input.Message}},
+			Messages: append(history, llmcall.Message{Role: "user", Content: input.Message}),
 			Stream:   true, MaxTokens: 512,
 		}, chunks)
 	}()

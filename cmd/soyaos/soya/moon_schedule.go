@@ -34,14 +34,15 @@ const (
 var errNativeScheduleUnavailable = errors.New("schedule is paused, already active, or already claimed for that day")
 
 type moonNativeScheduleSpec struct {
-	Name      string         `json:"name"`
-	Time      string         `json:"time"`
-	TimeZone  string         `json:"time_zone"`
-	Collect   moonNativeJob  `json:"collect"`
-	Deliver   *moonNativeJob `json:"deliver,omitempty"`
-	Preflight *moonNativeJob `json:"preflight,omitempty"`
-	Artifact  string         `json:"artifact,omitempty"`
-	Standby   bool           `json:"standby,omitempty"`
+	Name        string         `json:"name"`
+	ChatProject string         `json:"chat_project,omitempty"`
+	Time        string         `json:"time"`
+	TimeZone    string         `json:"time_zone"`
+	Collect     moonNativeJob  `json:"collect"`
+	Deliver     *moonNativeJob `json:"deliver,omitempty"`
+	Preflight   *moonNativeJob `json:"preflight,omitempty"`
+	Artifact    string         `json:"artifact,omitempty"`
+	Standby     bool           `json:"standby,omitempty"`
 }
 
 type moonNativeRun struct {
@@ -106,7 +107,7 @@ func openMoonNativeSchedule(ctx context.Context, db store.Store, path string) (*
 	}
 	at, formatErr := time.Parse("15:04", spec.Time)
 	zone, zoneErr := time.LoadLocation(spec.TimeZone)
-	if !isValidSlug(spec.Name) || formatErr != nil || at.Format("15:04") != spec.Time ||
+	if !isValidSlug(spec.Name) || (spec.ChatProject != "" && !moonProjectID.MatchString(spec.ChatProject)) || formatErr != nil || at.Format("15:04") != spec.Time ||
 		zoneErr != nil || spec.TimeZone == "" || spec.TimeZone == "Local" ||
 		!filepath.IsAbs(spec.Collect.Executable) || (spec.Deliver != nil && !filepath.IsAbs(spec.Deliver.Executable)) ||
 		(spec.Preflight != nil && !filepath.IsAbs(spec.Preflight.Executable)) ||

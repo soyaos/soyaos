@@ -14,13 +14,23 @@ import (
 func (s *moonStudio) runPlanetPreview(parent context.Context, pairing moonPairing, cmd moonCommand) {
 	ctx, cancel := context.WithTimeout(parent, 45*time.Second)
 	defer cancel()
-	var input moonPreviewInput
+	generate := func(ctx context.Context, emit func(string) error) *moonPreviewError {
+		if cmd.Action == "agent-chat" {
+			var input moonAgentChatInput
+			if json.Unmarshal(cmd.Body, &input) != nil {
+				return &moonPreviewError{http.StatusBadRequest, "Invalid Agent Chat input."}
+			}
+			return s.runAgentChat(ctx, input, emit)
+		}
+		var input moonPreviewInput
+		if json.Unmarshal(cmd.Body, &input) != nil {
+			return &moonPreviewError{http.StatusBadRequest, "Invalid preview input."}
+		}
+		return s.runPreview(ctx, input, emit)
+	}
 	status := http.StatusOK
 	response := map[string]string{}
-	if json.Unmarshal(cmd.Body, &input) != nil {
-		status = http.StatusBadRequest
-		response["error"] = "Invalid preview input."
-	} else if failure := s.relayPreview(ctx, pairing.Token, cmd.ID, input); failure != nil {
+	if failure := relayMoonStream(ctx, pairing.Token, cmd.ID, generate); failure != nil {
 		status = failure.status
 		response["error"] = failure.message
 	}
@@ -31,14 +41,14 @@ func (s *moonStudio) runPlanetPreview(parent context.Context, pairing moonPairin
 	}, nil)
 }
 
-func (s *moonStudio) relayPreview(ctx context.Context, token, id string, input moonPreviewInput) *moonPreviewError {
+func relayMoonStream(ctx context.Context, token, id string, generate func(context.Context, func(string) error) *moonPreviewError) *moonPreviewError {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	chunks := make(chan string, 16)
 	result := make(chan *moonPreviewError, 1)
 	go func() {
 		defer close(chunks)
-		result <- s.runPreview(ctx, input, func(text string) error {
+		result <- generate(ctx, func(text string) error {
 			select {
 			case chunks <- text:
 				return nil

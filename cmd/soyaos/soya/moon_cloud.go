@@ -171,7 +171,7 @@ func (s *moonStudio) runPlanetCommand(ctx context.Context, pairing moonPairing, 
 		}
 		ctx = context.WithValue(ctx, moonProjectKey{}, cmd.Project)
 	}
-	if cmd.Action == "preview" && cmd.Stream {
+	if (cmd.Action == "preview" || cmd.Action == "agent-chat") && cmd.Stream {
 		s.runPlanetPreview(ctx, pairing, cmd)
 		return
 	}
@@ -219,6 +219,7 @@ func planetRequest(ctx context.Context, path, token string, body, out any) error
 	if path == "/pull" {
 		req.Header.Set("X-Soya-Moon-Preview", "sse")
 		req.Header.Set("X-Soya-Moon-Projects", "v1")
+		req.Header.Set("X-Soya-Moon-Agent-Chat", "v1")
 	}
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
