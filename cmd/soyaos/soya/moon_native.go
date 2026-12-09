@@ -17,8 +17,9 @@ import (
 // moonNativeJob is configured by the Moon operator on the local machine.
 // Arguments may reference existing private application configuration.
 type moonNativeJob struct {
-	Executable string   `json:"executable"`
-	Args       []string `json:"args"`
+	Executable string               `json:"executable"`
+	Args       []string             `json:"args"`
+	Source     *moonNativeSourceJob `json:"source,omitempty"`
 }
 
 var errMoonNativeStart = errors.New("cannot start Moon native job executable")
@@ -31,7 +32,7 @@ func (e moonNativeExitError) Error() string {
 
 func cmdMoonRunNative(args []string) error {
 	flags := flag.NewFlagSet("moon run-native", flag.ContinueOnError)
-	path := flags.String("job", "", "local JSON file with an absolute executable path and arguments")
+	path := flags.String("job", "", "local JSON file selecting an installed executable or published native source")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -66,6 +67,9 @@ func readMoonNativeJob(path string) (moonNativeJob, error) {
 	if err := decoder.Decode(new(any)); err != io.EOF {
 		return moonNativeJob{}, errors.New("Moon native job must contain one JSON object")
 	}
+	if job.Source != nil {
+		return job, job.validateSource()
+	}
 	if !filepath.IsAbs(job.Executable) {
 		return moonNativeJob{}, errors.New("Moon native job requires an absolute executable path")
 	}
@@ -73,8 +77,18 @@ func readMoonNativeJob(path string) (moonNativeJob, error) {
 }
 
 func (job moonNativeJob) run(ctx context.Context) error {
+	if job.Source != nil {
+		if err := job.validateSource(); err != nil {
+			return err
+		}
+		return job.Source.run(ctx)
+	}
 	// The local program owns its outputs. Moon reports the exit status only.
-	err := exec.CommandContext(ctx, job.Executable, job.Args...).Run()
+	return runMoonNativeCommand(ctx, exec.CommandContext(ctx, job.Executable, job.Args...))
+}
+
+func runMoonNativeCommand(ctx context.Context, cmd *exec.Cmd) error {
+	err := cmd.Run()
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}

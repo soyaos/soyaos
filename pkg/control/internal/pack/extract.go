@@ -49,6 +49,15 @@ type Result struct {
 // The function deliberately consumes from an io.Reader so callers can stream
 // from an HTTP body or a temp file equally well.
 func Extract(r io.Reader, dst string) (Result, error) {
+	return extract(r, dst, 0, 0)
+}
+
+// ExtractSource also limits the expanded archive before writing its contents.
+func ExtractSource(r io.Reader, dst string) (Result, error) {
+	return extract(r, dst, 32<<20, 8192)
+}
+
+func extract(r io.Reader, dst string, maxBytes int64, maxEntries int) (Result, error) {
 	absDst, err := filepath.Abs(dst)
 	if err != nil {
 		return Result{}, fmt.Errorf("pack: resolve dst: %w", err)
@@ -65,13 +74,16 @@ func Extract(r io.Reader, dst string) (Result, error) {
 	tr := tar.NewReader(gz)
 
 	res := Result{}
-	for {
+	for entries := 0; ; entries++ {
 		hdr, err := tr.Next()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
 			return res, fmt.Errorf("pack: tar read: %w", err)
+		}
+		if (maxEntries > 0 && entries >= maxEntries) || (maxBytes > 0 && hdr.Size > maxBytes-res.Bytes) {
+			return res, fmt.Errorf("pack: source archive exceeds extraction limits")
 		}
 		switch hdr.Typeflag {
 		case tar.TypeReg, tar.TypeRegA: //nolint:staticcheck // TypeRegA kept for old archives

@@ -324,6 +324,9 @@ func validateAgent(m *Manifest) error {
 		if m.Entry != "" || hasSteps {
 			return wrap("Agent: source is mutually exclusive with entry and prompt.steps")
 		}
+		if m.Source.Profile == SourceTrustedMoon {
+			return nil
+		}
 	case m.Entry == "" && !hasSteps:
 		return wrap("Agent: either entry or prompt.steps is required")
 	case m.Entry != "" && hasSteps:

@@ -104,6 +104,7 @@ Usage:
                                   boot Solo all-in-one (Planet+Moon+Comet)
   soya moon start               boot a standalone Moon and its local Studio
   soya moon run-native --job FILE
+  soya moon publish-source --config FILE --pack FILE
                                 run an operator-configured local program
   soya studio projects          list Cloud Studio projects
   soya studio save-draft [--project ID] FILE

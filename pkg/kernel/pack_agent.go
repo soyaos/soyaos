@@ -68,8 +68,8 @@ func (k *Kernel) RegisterSourceAgent(m *soyapack.Manifest, handler Handler) erro
 	if err := soyapack.Validate(m); err != nil {
 		return err
 	}
-	if m.Source == nil || handler == nil {
-		return fmt.Errorf("kernel: source Agent requires a verified handler")
+	if m.Source == nil || m.Source.Profile != soyapack.SourceOffline || handler == nil {
+		return fmt.Errorf("kernel: offline source Agent requires a verified handler")
 	}
 	if m.Expose.VirtualModelID == "" {
 		return fmt.Errorf("kernel: source Agent %q requires expose.virtual_model_id", m.Name)

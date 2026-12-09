@@ -42,6 +42,9 @@ type sourceBuild struct {
 }
 
 func prepareSourceAgent(ctx context.Context, m *soyapack.Manifest, staging, dataDir string, allowBuild bool) (kernel.Handler, func(), error) {
+	if m.Source.Profile != soyapack.SourceOffline {
+		return nil, nil, errors.New("trusted Moon source packs require local Moon publication")
+	}
 	key, err := base64.StdEncoding.DecodeString(os.Getenv("SOYA_SOURCE_TRUSTED_KEY"))
 	image := os.Getenv("SOYA_SOURCE_BUILDER_IMAGE")
 	if err != nil || len(key) != ed25519.PublicKeySize || !sourceImageDigest.MatchString(image) {
@@ -158,7 +161,8 @@ func restoreSourceAgent(k *kernel.Kernel, dataDir, active string) error {
 	if err := soyapack.Validate(m); err != nil {
 		return err
 	}
-	if m.Source == nil || m.Name+"@"+m.Version != version || sourceSlug(m)+".active" != filepath.Base(active) {
+	if m.Source == nil || m.Source.Profile != soyapack.SourceOffline ||
+		m.Name+"@"+m.Version != version || sourceSlug(m)+".active" != filepath.Base(active) {
 		return errors.New("active source publication does not match the signed manifest")
 	}
 	handler, closeRuntime, err := prepareSourceAgent(context.Background(), m, packDir, dataDir, false)
@@ -208,13 +212,21 @@ func buildSource(ctx context.Context, staging string, inputs sourceBuildInputs) 
 	if strings.ContainsAny(staging, ",\n") {
 		return nil, errors.New("invalid source staging mount path")
 	}
+	goos, goarch := "wasip1", "wasm"
+	if inputs.Profile == soyapack.SourceTrustedMoon {
+		goos, goarch, _ = strings.Cut(inputs.Target, "/")
+	}
 	const script = `actual="$(go env GOVERSION)"
 if [ "$actual" != "$1" ]; then
   printf 'builder toolchain mismatch: got %s, expected %s\n' "$actual" "$1" >&2
   exit 1
 fi
-go build -mod=vendor -trimpath -buildvcs=false -o /tmp/agent.wasm .
-cat /tmp/agent.wasm`
+if [ "$2" = trusted-moon-v1 ] && [ "$(go list -mod=vendor -f '{{.Name}}' .)" != main ]; then
+  printf 'source archive root must be a Go main package\n' >&2
+  exit 1
+fi
+go build -mod=vendor -trimpath -buildvcs=false -o /tmp/agent .
+cat /tmp/agent`
 	// A CID file lets cancellation clean up even if the Docker client was killed.
 	cidDir, err := os.MkdirTemp("", "soya-source-build-")
 	if err != nil {
@@ -240,14 +252,17 @@ cat /tmp/agent.wasm`
 		"--env=HOME=/tmp", "--env=GOCACHE=/tmp/go-cache", "--env=GOPATH=/tmp/go",
 		"--env=GOENV=off", "--env=GOTOOLCHAIN=local", "--env=GOWORK=off",
 		"--env=GOPROXY=off", "--env=GOSUMDB=off", "--env=CGO_ENABLED=0",
-		"--env=GOOS=wasip1", "--env=GOARCH=wasm", "--entrypoint=/bin/sh",
-		inputs.Builder, "-ec", script, "build", inputs.Toolchain)
+		"--env=GOOS="+goos, "--env=GOARCH="+goarch, "--entrypoint=/bin/sh",
+		inputs.Builder, "-ec", script, "build", inputs.Toolchain, inputs.Profile)
 	stdout := &sourceOutput{remaining: 32 << 20}
 	stderr := &sourceOutput{remaining: 8 << 10}
 	cmd.Stdout = stdout
 	cmd.Stderr = stderr
 	if err := cmd.Run(); err != nil {
 		return nil, fmt.Errorf("isolated Go build failed: %w: %s", err, strings.TrimSpace(stderr.String()))
+	}
+	if stdout.exceeded || stdout.Len() == 0 {
+		return nil, errors.New("source build produced an empty or oversized artifact")
 	}
 	return stdout.Bytes(), nil
 }

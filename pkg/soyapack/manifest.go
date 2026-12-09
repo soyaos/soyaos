@@ -90,9 +90,10 @@ type Manifest struct {
 
 // SourceDecl identifies the approved toolchain, targets and isolation profile.
 type SourceDecl struct {
-	Toolchain string   `yaml:"toolchain" json:"toolchain"`
-	Targets   []string `yaml:"targets" json:"targets"`
-	Profile   string   `yaml:"profile" json:"profile"`
+	Toolchain    string   `yaml:"toolchain" json:"toolchain"`
+	Targets      []string `yaml:"targets" json:"targets"`
+	Profile      string   `yaml:"profile" json:"profile"`
+	Capabilities []string `yaml:"capabilities,omitempty" json:"capabilities,omitempty"`
 }
 
 // Author is one entry under `authors:`.

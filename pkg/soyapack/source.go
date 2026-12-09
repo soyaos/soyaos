@@ -20,13 +20,20 @@ import (
 
 var sourceToolchain = regexp.MustCompile(`^go1\.[0-9]+\.[0-9]+$`)
 
+const (
+	SourceOffline      = "offline-v1"
+	SourceTrustedMoon  = "trusted-moon-v1"
+	MoonKubernetesLogs = "kubernetes.logs"
+	MoonDingTalkSend   = "dingtalk.send"
+)
+
 func (s *SourceDecl) UnmarshalYAML(node *yaml.Node) error {
 	if node.Kind != yaml.MappingNode {
 		return wrap("source must be a mapping")
 	}
 	for i := 0; i < len(node.Content); i += 2 {
 		switch field := node.Content[i].Value; field {
-		case "toolchain", "targets", "profile":
+		case "toolchain", "targets", "profile", "capabilities":
 		default:
 			return wrap("unknown source field %q", field)
 		}
@@ -37,8 +44,8 @@ func (s *SourceDecl) UnmarshalYAML(node *yaml.Node) error {
 
 func validateSource(m *Manifest) error {
 	s := m.Source
-	if !sourceToolchain.MatchString(s.Toolchain) || s.Profile != "offline-v1" || len(s.Targets) == 0 {
-		return wrap("source requires an exact Go toolchain, offline-v1 profile and targets")
+	if !sourceToolchain.MatchString(s.Toolchain) || len(s.Targets) == 0 {
+		return wrap("source requires an exact Go toolchain and targets")
 	}
 	seen := make(map[string]bool, len(s.Targets))
 	for _, target := range s.Targets {
@@ -54,7 +61,27 @@ func validateSource(m *Manifest) error {
 	}
 	if m.Sandbox != nil || m.Capabilities != nil || m.StorageNAS != nil || m.DataPlane != nil ||
 		m.Channels != nil || m.Actions != nil || m.Uses != nil || m.Prompt != nil {
-		return wrap("offline-v1 does not support extra capabilities, prompt settings, actions or connections")
+		return wrap("source profiles do not support extra capabilities, prompt settings, actions or connections")
+	}
+	switch s.Profile {
+	case SourceTrustedMoon:
+		if m.Expose != nil || len(m.Schedules) != 0 || (m.Affinity != "" && m.Affinity != AffinityMoon) {
+			return wrap("trusted-moon-v1 is Moon-only and uses local execution and scheduling configuration")
+		}
+		granted := make(map[string]bool, len(s.Capabilities))
+		for _, capability := range s.Capabilities {
+			if (capability != MoonKubernetesLogs && capability != MoonDingTalkSend) || granted[capability] {
+				return wrap("unsupported or duplicate trusted Moon capability %q", capability)
+			}
+			granted[capability] = true
+		}
+		return nil
+	case SourceOffline:
+		if s.Capabilities != nil {
+			return wrap("offline-v1 does not support native capabilities")
+		}
+	default:
+		return wrap("unsupported source profile %q", s.Profile)
 	}
 	if len(m.Schedules) > 1 {
 		return wrap("offline-v1 supports at most one schedule")

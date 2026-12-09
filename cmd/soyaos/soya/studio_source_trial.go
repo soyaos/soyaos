@@ -55,7 +55,8 @@ func studioSourceManifest(pack []byte, name string) (*soyapack.Manifest, error) 
 		if err := soyapack.Validate(&manifest); err != nil {
 			return nil, err
 		}
-		if manifest.Source == nil || manifest.Name != name || manifest.Expose.VirtualModelID != "soya:"+name {
+		if manifest.Source == nil || manifest.Source.Profile != soyapack.SourceOffline ||
+			manifest.Name != name || manifest.Expose.VirtualModelID != "soya:"+name {
 			return nil, errors.New("the signed source manifest must identify the selected Agent")
 		}
 		return &manifest, nil

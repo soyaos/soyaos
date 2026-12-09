@@ -34,10 +34,14 @@ func cmdMoon(args []string) error {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
 		fmt.Println("Usage: soya moon start [--listen 127.0.0.1:7474] [--data-dir DIR]")
 		fmt.Println("       soya moon run-native --job FILE")
+		fmt.Println("       soya moon publish-source --config FILE --pack FILE")
 		return nil
 	}
 	if args[0] == "run-native" {
 		return cmdMoonRunNative(args[1:])
+	}
+	if args[0] == "publish-source" {
+		return cmdMoonPublishSource(args[1:])
 	}
 	if args[0] != "start" {
 		return fmt.Errorf("unknown moon command %q", args[0])

@@ -1,0 +1,15 @@
+spec_version: soyapack.v0
+kind: Agent
+name: moon-report-fixture
+version: 0.1.0
+description: Trusted Moon report using local connection fixtures
+authors: [{name: SoyaOS}]
+license: MIT
+runtime: {compat: ">=0.1.0"}
+determinism: stateful
+affinity: moon
+source:
+  toolchain: go1.23.12
+  targets: [darwin/arm64, darwin/amd64, linux/arm64, linux/amd64]
+  profile: trusted-moon-v1
+  capabilities: [kubernetes.logs, dingtalk.send]
