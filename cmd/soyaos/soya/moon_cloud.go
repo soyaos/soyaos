@@ -171,6 +171,15 @@ func (s *moonStudio) runPlanetCommand(ctx context.Context, pairing moonPairing, 
 		}
 		ctx = context.WithValue(ctx, moonProjectKey{}, cmd.Project)
 	}
+	if cmd.Action == "studio-source" {
+		requestCtx, cancel := context.WithTimeout(ctx, 225*time.Second)
+		status, body := s.runStudioSourceCommand(requestCtx, cmd.Body)
+		cancel()
+		replyCtx, stop := context.WithTimeout(ctx, 8*time.Second)
+		defer stop()
+		_ = planetRequest(replyCtx, "/result", pairing.Token, map[string]any{"id": cmd.ID, "status": status, "body": body}, nil)
+		return
+	}
 	if (cmd.Action == "preview" || cmd.Action == "agent-chat") && cmd.Stream {
 		s.runPlanetPreview(ctx, pairing, cmd)
 		return
@@ -220,6 +229,7 @@ func planetRequest(ctx context.Context, path, token string, body, out any) error
 		req.Header.Set("X-Soya-Moon-Preview", "sse")
 		req.Header.Set("X-Soya-Moon-Projects", "v1")
 		req.Header.Set("X-Soya-Moon-Agent-Chat", "v1")
+		req.Header.Set("X-Soya-Moon-Studio-Source", "v1")
 	}
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)

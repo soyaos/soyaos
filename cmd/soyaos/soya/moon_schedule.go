@@ -114,11 +114,15 @@ func openMoonNativeSchedule(ctx context.Context, db store.Store, path string) (*
 		(spec.Artifact != "" && !filepath.IsAbs(spec.Artifact)) {
 		return nil, errors.New("Moon native schedule requires a name, HH:MM, IANA time zone and absolute executable paths")
 	}
+	return armMoonNativeSchedule(ctx, db, spec, at.Hour(), at.Minute(), zone,
+		func(ctx context.Context, job moonNativeJob) error { return job.run(ctx) })
+}
+
+func armMoonNativeSchedule(ctx context.Context, db store.Store, spec moonNativeScheduleSpec, hour, minute int,
+	zone *time.Location, run func(context.Context, moonNativeJob) error,
+) (*moonNativeSchedule, error) {
 	ctx, cancel := context.WithCancel(ctx)
-	s := &moonNativeSchedule{
-		ctx: ctx, cancel: cancel, db: db, spec: spec, hour: at.Hour(), minute: at.Minute(), zone: zone,
-		run: func(ctx context.Context, job moonNativeJob) error { return job.run(ctx) },
-	}
+	s := &moonNativeSchedule{ctx: ctx, cancel: cancel, db: db, spec: spec, hour: hour, minute: minute, zone: zone, run: run}
 	now := time.Now()
 	if err := s.restore(now); err != nil {
 		cancel()

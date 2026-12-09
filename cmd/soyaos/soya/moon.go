@@ -103,6 +103,8 @@ func cmdMoon(args []string) error {
 	if err := studio.restore(ctx); err != nil {
 		return err
 	}
+	studio.sources = openStudioSources(ctx, filepath.Join(*dir, "studio-source"), db)
+	defer studio.sources.close()
 	if err := studio.startConnector(ctx); err != nil {
 		return err
 	}

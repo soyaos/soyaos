@@ -14,8 +14,14 @@ import (
 )
 
 func cmdCloudStudio(args []string) error {
-	if len(args) == 0 || (args[0] != "projects" && args[0] != "save-draft") {
-		return errors.New("usage: soya studio projects | soya studio save-draft [--project ID] FILE")
+	if len(args) > 0 && args[0] == "sign-source" {
+		return cmdSignStudioSource(args[1:])
+	}
+	if len(args) == 0 {
+		return errors.New("usage: soya studio projects | save-draft | sign-source | source-generate | source-operation")
+	}
+	if args[0] != "projects" && args[0] != "save-draft" && args[0] != "source-generate" && args[0] != "source-operation" {
+		return fmt.Errorf("unknown Studio command %q", args[0])
 	}
 	flags := flag.NewFlagSet("studio "+args[0], flag.ContinueOnError)
 	project := flags.String("project", "", "Cloud Studio project ID (defaults to your personal project)")
@@ -29,21 +35,25 @@ func cmdCloudStudio(args []string) error {
 		if flags.NArg() != 0 {
 			return errors.New("usage: soya studio projects")
 		}
-	case "save-draft":
+	case "save-draft", "source-generate", "source-operation":
 		if flags.NArg() != 1 {
-			return errors.New("usage: soya studio save-draft [--project ID] FILE")
+			return fmt.Errorf("usage: soya studio %s [--project ID] FILE", args[0])
 		}
 		file, err := os.Open(flags.Arg(0))
 		if err != nil {
 			return err
 		}
 		defer file.Close()
-		body, err = io.ReadAll(io.LimitReader(file, (128<<10)+1))
+		limit := int64(128 << 10)
+		if args[0] == "source-operation" {
+			limit = 460 << 10
+		}
+		body, err = io.ReadAll(io.LimitReader(file, limit+1))
 		if err != nil {
 			return err
 		}
-		if len(body) > 128<<10 {
-			return errors.New("draft JSON exceeds 128 KiB")
+		if int64(len(body)) > limit {
+			return fmt.Errorf("request JSON exceeds %d KiB", limit>>10)
 		}
 	}
 	key := os.Getenv("SOYA_STUDIO_KEY")
@@ -58,7 +68,11 @@ func cmdCloudStudio(args []string) error {
 	if *project != "" {
 		endpoint += "?project=" + url.QueryEscape(*project)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	timeout := 15 * time.Second
+	if args[0] == "source-generate" || args[0] == "source-operation" {
+		timeout = 260 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {

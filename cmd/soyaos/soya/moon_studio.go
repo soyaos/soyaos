@@ -30,6 +30,7 @@ type moonStudio struct {
 	mu             sync.Mutex
 	link           moonLink
 	nativeSchedule *moonNativeSchedule
+	sources        *studioSources
 }
 
 type moonDraft struct {
