@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -38,9 +39,10 @@ type moonLink struct {
 	done    chan struct{}
 	pairing moonPairing
 	online  bool
+	running bool
 }
 
-func (s *moonStudio) startConnector(ctx context.Context) error {
+func (s *moonStudio) startConnector(ctx context.Context, autoConnect bool) error {
 	s.link.ctx = ctx
 	raw, err := s.db.Get(ctx, "moon", []byte("pairing"))
 	if errors.Is(err, store.ErrNotFound) {
@@ -53,7 +55,10 @@ func (s *moonStudio) startConnector(ctx context.Context) error {
 	if err := json.Unmarshal(raw, &pairing); err != nil {
 		return err
 	}
-	s.beginConnector(pairing)
+	s.link.pairing = pairing
+	if autoConnect {
+		s.beginConnector(pairing)
+	}
 	return nil
 }
 
@@ -75,6 +80,8 @@ func (s *moonStudio) closeConnector() {
 	s.link.mu.Unlock()
 	if stop != nil {
 		stop()
+	}
+	if done != nil {
 		<-done
 	}
 }
@@ -82,7 +89,50 @@ func (s *moonStudio) closeConnector() {
 func (s *moonStudio) connectionStatus(w http.ResponseWriter, _ *http.Request) {
 	s.link.mu.Lock()
 	defer s.link.mu.Unlock()
-	moonJSON(w, http.StatusOK, map[string]any{"id": s.link.pairing.ID, "online": s.link.online})
+	moonJSON(w, http.StatusOK, map[string]any{
+		"id": s.link.pairing.ID, "online": s.link.online, "enabled": s.link.cancel != nil,
+	})
+}
+
+func (s *moonStudio) setConnectionEnabled(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Enabled *bool `json:"enabled"`
+	}
+	if !moonDecode(w, r, &input) {
+		return
+	}
+	if input.Enabled == nil {
+		moonError(w, http.StatusBadRequest, "Set enabled to true or false.")
+		return
+	}
+	s.link.mu.Lock()
+	defer s.link.mu.Unlock()
+	if s.link.pairing.ID == "" {
+		moonError(w, http.StatusConflict, "Pair this Moon first.")
+		return
+	}
+	if *input.Enabled {
+		if s.link.cancel == nil {
+			if s.link.done != nil {
+				select {
+				case <-s.link.done:
+				default:
+					moonError(w, http.StatusConflict, "Moon is still pausing. Try again shortly.")
+					return
+				}
+			}
+			s.beginConnector(s.link.pairing)
+		}
+	} else if s.link.cancel != nil {
+		if s.link.running {
+			moonError(w, http.StatusConflict, "Wait for the current cloud command to finish.")
+			return
+		}
+		s.link.cancel()
+		s.link.cancel = nil
+		s.link.online = false
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *moonStudio) connectPlanet(w http.ResponseWriter, r *http.Request) {
@@ -134,34 +184,53 @@ func (s *moonStudio) disconnectPlanet(w http.ResponseWriter, r *http.Request) {
 			moonError(w, http.StatusInternalServerError, "Cannot clear the Moon credentials.")
 			return
 		}
-		s.link.cancel()
+		if s.link.cancel != nil {
+			s.link.cancel()
+			s.link.cancel = nil
+		}
 		s.link.pairing = moonPairing{}
 		s.link.online = false
+		s.link.running = false
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *moonStudio) pollPlanet(ctx context.Context, pairing moonPairing) {
+	var retryLimit time.Duration
 	for ctx.Err() == nil {
 		var cmd moonCommand
 		err := planetRequest(ctx, "/pull", pairing.Token, nil, &cmd)
 		s.link.mu.Lock()
-		if s.link.pairing.ID == pairing.ID {
-			s.link.online = err == nil && ctx.Err() == nil
+		if ctx.Err() != nil {
+			s.link.mu.Unlock()
+			return
 		}
+		s.link.online = err == nil
+		s.link.running = err == nil && cmd.ID != ""
 		s.link.mu.Unlock()
 		if err != nil {
+			retryLimit = nextMoonRetryLimit(retryLimit)
 			select {
 			case <-ctx.Done():
 				return
-			case <-time.After(4 * time.Second):
+			case <-time.After(retryLimit/2 + rand.N(retryLimit/2)):
 				continue
 			}
 		}
+		retryLimit = 0
 		if cmd.ID != "" {
 			s.runPlanetCommand(ctx, pairing, cmd)
+			s.link.mu.Lock()
+			if ctx.Err() == nil {
+				s.link.running = false
+			}
+			s.link.mu.Unlock()
 		}
 	}
+}
+
+func nextMoonRetryLimit(previous time.Duration) time.Duration {
+	return min(max(2*previous, 4*time.Second), 2*time.Minute)
 }
 
 func (s *moonStudio) runPlanetCommand(ctx context.Context, pairing moonPairing, cmd moonCommand) {

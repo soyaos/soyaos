@@ -54,6 +54,7 @@ func (s *moonStudio) api() http.Handler {
 	mux.HandleFunc("GET /moon/api/artifacts/{name}", s.getArtifact)
 	mux.HandleFunc("GET /moon/api/connection", s.connectionStatus)
 	mux.HandleFunc("POST /moon/api/connection", s.connectPlanet)
+	mux.HandleFunc("PATCH /moon/api/connection", s.setConnectionEnabled)
 	mux.HandleFunc("DELETE /moon/api/connection", s.disconnectPlanet)
 	if s.nativeSchedule != nil {
 		mux.HandleFunc("GET /moon/api/native-schedule", s.nativeSchedule.readStatus)
