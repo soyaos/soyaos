@@ -32,7 +32,7 @@ var moonAssets embed.FS
 
 func cmdMoon(args []string) error {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
-		fmt.Println("Usage: soya moon start [--listen 127.0.0.1:7474] [--data-dir DIR]")
+		fmt.Println("Usage: soya moon start [--listen 127.0.0.1:7474] [--data-dir DIR] [--cloud-auto-connect]")
 		fmt.Println("       soya moon run-native --job FILE")
 		fmt.Println("       soya moon publish-source --config FILE --pack FILE")
 		return nil
@@ -50,6 +50,7 @@ func cmdMoon(args []string) error {
 	listen := flags.String("listen", "127.0.0.1:7474", "loopback or private LAN IP and port")
 	dir := flags.String("data-dir", filepath.Join(defaultDataDir(), "moon"), "Moon data directory")
 	nativeSchedule := flags.String("native-schedule", "", "local JSON configuration for a native schedule")
+	cloudAutoConnect := flags.Bool("cloud-auto-connect", false, "connect an already paired Moon to Cloud Studio at startup")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -117,7 +118,7 @@ func cmdMoon(args []string) error {
 	}
 	studio.sources = openStudioSources(ctx, filepath.Join(*dir, "studio-source"), db)
 	defer studio.sources.close()
-	if err := studio.startConnector(ctx); err != nil {
+	if err := studio.startConnector(ctx, *cloudAutoConnect); err != nil {
 		return err
 	}
 	defer studio.closeConnector()

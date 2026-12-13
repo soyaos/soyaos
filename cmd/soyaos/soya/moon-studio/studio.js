@@ -94,7 +94,12 @@ async function refresh() {
 
 async function refreshConnection() {
   const link = await api("connection");
-  $("planet-status").textContent = link.id ? (link.online ? "Cloud 已连接" : "已配对，等待 Cloud 连接") : "仅本地访问";
+  const toggle = $("toggle-connection");
+  $("planet-status").textContent = !link.id ? "仅本地访问" :
+    !link.enabled ? "已配对，远程连接已暂停" : link.online ? "Cloud 已连接" : "已配对，等待 Cloud 连接";
+  toggle.hidden = !link.id;
+  toggle.textContent = link.enabled ? "暂停远程连接" : "恢复远程连接";
+  toggle.dataset.enable = String(!link.enabled);
   $("pair").hidden = Boolean(link.id);
   $("unlink").hidden = !link.id;
 }
@@ -270,3 +275,10 @@ $("unlink").addEventListener("click", (event) => run(event.currentTarget, async 
   await api("connection", "DELETE");
   await refreshConnection();
 }));
+$("toggle-connection").addEventListener("click", (event) => {
+  const button = event.currentTarget;
+  run(button, async () => {
+    await api("connection", "PATCH", { enabled: button.dataset.enable === "true" });
+    await refreshConnection();
+  });
+});
