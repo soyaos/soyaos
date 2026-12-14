@@ -1,6 +1,6 @@
 module github.com/soyaos/soyaos/pkg/auth
 
-go 1.23.0
+go 1.25
 
 require (
 	github.com/golang-jwt/jwt/v5 v5.3.1
@@ -9,5 +9,6 @@ require (
 
 require (
 	go.etcd.io/bbolt v1.4.3 // indirect
-	golang.org/x/sys v0.34.0 // indirect
+	golang.org/x/sync v0.16.0 // indirect
+	golang.org/x/sys v0.35.0 // indirect
 )
