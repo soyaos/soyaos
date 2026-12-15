@@ -1,7 +1,7 @@
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
-github.com/golang-jwt/jwt/v5 v5.3.1 h1:kYf81DTWFe7t+1VvL7eS+jKFVWaUnK9cB1qbwn63YCY=
-github.com/golang-jwt/jwt/v5 v5.3.1/go.mod h1:fxCRLWMO43lRc8nhHWY6LGqRcf+1gQWArsqaEUEa5bE=
+github.com/golang-jwt/jwt/v5 v5.4.0 h1:jJN4zDEjOuLrf58D7fEGYMrWDiGczMt+IavHmCc8lvM=
+github.com/golang-jwt/jwt/v5 v5.4.0/go.mod h1:fxCRLWMO43lRc8nhHWY6LGqRcf+1gQWArsqaEUEa5bE=
 github.com/kr/pretty v0.3.1 h1:flRD4NNwYAUpkphVc1HcthR4KEIFJ65n8Mw5qdRn3LE=
 github.com/kr/pretty v0.3.1/go.mod h1:hoEshYVHaxMs3cyo3Yncou5ZscifuDolrwPKZanG3xk=
 github.com/kr/text v0.2.0 h1:5Nx0Ya0ZqY2ygV366QzturHI13Jq95ApcVaJBhpS+AY=
@@ -10,8 +10,8 @@ github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZb
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/rogpeppe/go-internal v1.14.1 h1:UQB4HGPB6osV0SQTLymcB4TgvyWu6ZyliaW0tI/otEQ=
 github.com/rogpeppe/go-internal v1.14.1/go.mod h1:MaRKkUm5W0goXpeCfT7UZI6fk/L7L7so1lCWt35ZSgc=
-github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.3 h1:eCPj5zoO04kXMSQk/MTslz0/IpCllfcopSolf4rBVlA=
-github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.3/go.mod h1:Qb72WUTJxrXIaZ1+VVAhQSzbEuRZIpUN9/55vkIpYCc=
+github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.4 h1:Hd1CS0CrXQ/4sOxYU4yQE1KZf5aCAy9ffxfoFo7aais=
+github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.4/go.mod h1:tI5uHhW05FLHFk/d3ot+4eTBvi2XboYwAWgAxky2Lnw=
 github.com/soyaos/soyaos/pkg/llmcall v0.1.0-alpha.8 h1:QyVJHpFbT7mfkZQECu3xgtAn83sip1U4JyTJRH6n1ho=
 github.com/soyaos/soyaos/pkg/llmcall v0.1.0-alpha.8/go.mod h1:f9NIjsu+Y+vzrFQROP0NxR92WSsIj2PR2TxJnEuJRB0=
 github.com/soyaos/soyaos/pkg/soyapack v0.1.0-alpha.7 h1:hyZL7HRSCzFo0jtAXNabbuYVen1UOgfQt2V/IbnOK28=
