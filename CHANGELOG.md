@@ -13,7 +13,7 @@ releases.
 
 ### Changed
 
-* 已配对的 Moon 默认暂停云连接，本机 Studio 可恢复连接。需要启动即连接的节点可使用 `--cloud-auto-connect`。
+* 已配对的 Moon 默认暂停云连接，本机 Studio 可恢复连接。运营者可等正在执行的远程任务完成再暂停，Moon 会保留配对。需要启动即连接的节点可使用 `--cloud-auto-connect`。
 * 云轮询失败后采用带抖动的指数退避，最长等待两分钟。
 
 ## [0.1.0-alpha.20](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.19...v0.1.0-alpha.20) (2026-12-09)
