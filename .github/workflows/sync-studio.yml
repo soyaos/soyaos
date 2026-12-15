@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Resolve Studio release
         id: release
@@ -47,7 +47,7 @@ jobs:
           echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
 
       - name: Checkout Studio release
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: soyaos/studio
           ref: ${{ steps.release.outputs.tag }}

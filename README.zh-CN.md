@@ -12,7 +12,7 @@ SoyaOS 取名自一颗黄豆——一颗豆子能长成毛豆、豆腐、豆浆�
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-alpha-orange.svg)](CHANGELOG.md)
-[![Go](https://img.shields.io/badge/Go-1.23+-00ADD8.svg)](go.work)
+[![Go](https://img.shields.io/badge/Go-1.26+-00ADD8.svg)](go.work)
 
 ## 状态
 

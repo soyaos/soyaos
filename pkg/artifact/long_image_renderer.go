@@ -108,19 +108,22 @@ func (r LongImageRenderer) Render(ctx context.Context, snapshot any, dst io.Writ
 	defer cancelBrowser()
 
 	var pngBytes []byte
-	if err := chromedp.Run(browserCtx,
+	err = chromedp.Do(browserCtx,
 		// 1080 viewport × 2 device scale → 2160 px physical width.
 		chromedp.EmulateViewport(1080, 1, chromedp.EmulateScale(2)),
 		chromedp.Navigate("file://"+tmpPath),
-		chromedp.WaitReady("body", chromedp.ByQuery),
+		chromedp.WaitReady(chromedp.CSS("body")),
 		// Wait for web-font load. chromedp.Poll evaluates the supplied
 		// expression every animation frame until truthy. We accept any
 		// of (a) fonts.ready resolved to status=loaded, or (b) no
 		// document.fonts at all — so headless pages with no web fonts
 		// don't hang waiting for an API that's effectively a no-op.
-		chromedp.Poll("(typeof document.fonts === 'undefined') || document.fonts.status === 'loaded'", nil),
-		chromedp.FullScreenshot(&pngBytes, 100),
-	); err != nil {
+		chromedp.Poll[chromedp.Void]("(typeof document.fonts === 'undefined') || document.fonts.status === 'loaded'"),
+	)
+	if err == nil {
+		pngBytes, err = chromedp.Run(browserCtx, chromedp.FullScreenshot(100))
+	}
+	if err != nil {
 		if ctxErr := runCtx.Err(); errors.Is(ctxErr, context.DeadlineExceeded) {
 			return Artifact{}, fmt.Errorf("long_image: chromedp run: %w: %v", ctxErr, err)
 		}
