@@ -12,7 +12,7 @@ SoyaOS is named after the humble soybean (黄豆) — one bean, many forms: edam
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-alpha-orange.svg)](CHANGELOG.md)
-[![Go](https://img.shields.io/badge/Go-1.23+-00ADD8.svg)](go.work)
+[![Go](https://img.shields.io/badge/Go-1.26+-00ADD8.svg)](go.work)
 
 ## Status
 

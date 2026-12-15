@@ -108,26 +108,21 @@ func (r PDFRenderer) Render(ctx context.Context, snapshot any, dst io.Writer) (A
 	browserCtx, cancelBrowser := chromedp.NewContext(allocCtx)
 	defer cancelBrowser()
 
-	var pdfBytes []byte
-	if err := chromedp.Run(browserCtx,
+	var pdf page.PrintToPDFResult
+	err = chromedp.Do(browserCtx,
 		chromedp.Navigate("file://"+tmpPath),
-		chromedp.WaitReady("body", chromedp.ByQuery),
-		chromedp.EvaluateAsDevTools("document.fonts.ready", nil),
-		chromedp.ActionFunc(func(ctx context.Context) error {
-			buf, _, perr := page.PrintToPDF().
-				WithPaperWidth(a4WidthInches).
-				WithPaperHeight(a4HeightInches).
-				WithPrintBackground(true).
-				WithPreferCSSPageSize(false).
-				WithDisplayHeaderFooter(false).
-				Do(ctx)
-			if perr != nil {
-				return perr
-			}
-			pdfBytes = buf
-			return nil
-		}),
-	); err != nil {
+		chromedp.WaitReady(chromedp.CSS("body")),
+		chromedp.Evaluate[chromedp.Void]("document.fonts.ready", chromedp.EvalAwaitPromise),
+	)
+	if err == nil {
+		printBackground := true
+		pdf, err = chromedp.Call(browserCtx, page.PrintToPDF, page.PrintToPDFParams{
+			PaperWidth:      a4WidthInches,
+			PaperHeight:     a4HeightInches,
+			PrintBackground: &printBackground,
+		})
+	}
+	if err != nil {
 		// chromedp swallows the underlying context.DeadlineExceeded when
 		// chrome itself fails to start mid-boot (it reports an opaque
 		// "chrome failed to start" instead). Re-attach the timeout error
@@ -140,7 +135,7 @@ func (r PDFRenderer) Render(ctx context.Context, snapshot any, dst io.Writer) (A
 		return Artifact{}, fmt.Errorf("pdf: chromedp run: %w", err)
 	}
 
-	n, err := dst.Write(pdfBytes)
+	n, err := dst.Write(pdf.Data)
 	if err != nil {
 		return Artifact{}, fmt.Errorf("pdf: write output: %w", err)
 	}

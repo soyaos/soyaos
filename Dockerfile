@@ -3,7 +3,7 @@
 # soyaos — multi-stage container image.
 #
 # Stage 1 (builder): build a static, stripped soya binary using the official
-# golang:1.23-alpine toolchain. CGO is disabled so the artifact is fully static
+# golang:1.26-alpine toolchain. CGO is disabled so the artifact is fully static
 # and can run unmodified on a `scratch` base.
 #
 # Stage 2 (runtime): minimal `scratch` image. We carry over only the system CA
@@ -24,12 +24,13 @@
 #     -t ghcr.io/soyaos/soyaos:dev .
 
 # --- builder ---
-FROM golang:1.23-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 # git is required for `go build` to resolve VCS info; ca-certificates is the
 # source we copy into the final image (Alpine path matches Debian path).
 RUN apk add --no-cache git ca-certificates
 
+ENV GOTOOLCHAIN=local
 WORKDIR /src
 
 # Bring in the workspace and all module manifests. Each module is independently
