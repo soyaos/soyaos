@@ -9,6 +9,56 @@ Per **DD-003** (SoyaOS Design Decisions), versioning starts at `0.1.0`. The
 public API is unstable until `1.0.0`; expect breaking changes in `0.x` minor
 releases.
 
+## [0.1.0-alpha.21](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.20...v0.1.0-alpha.21) (2026-12-13)
+
+### Changed
+
+* 已配对的 Moon 默认暂停云连接，本机 Studio 可恢复连接。运营者可等正在执行的远程任务完成再暂停，Moon 会保留配对。需要启动即连接的节点可使用 `--cloud-auto-connect`。
+* 云轮询失败后采用带抖动的指数退避，最长等待两分钟。
+
+## [0.1.0-alpha.20](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.19...v0.1.0-alpha.20) (2026-12-09)
+
+### Changed
+
+* Moon 本机管理员可安装 Cloud Studio 导出的生产报告源码包，安装后调度先保持暂停。已配置签名公钥的发布策略仍会验签。
+
+## [0.1.0-alpha.19](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.18...v0.1.0-alpha.19) (2026-12-09)
+
+### Features
+
+* Moon Studio 在目标设备验签、构建和试采集，保存预检报告后安装暂停的生产源码调度。正式运行使用已验证的原生产物，投递结果未知时暂停调度。
+
+## [0.1.0-alpha.18](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.17...v0.1.0-alpha.18) (2026-12-09)
+
+### Tests
+
+* 覆盖双 Moon 交接回执丢失后的重启、同目标重试及反向回滚，验证调度代次和同日防重。
+
+## [0.1.0-alpha.17](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.16...v0.1.0-alpha.17) (2026-12-09)
+
+### Features
+
+* 新增 `trusted-moon-v1` 和 `soya moon publish-source`。目标 Moon 验签并构建原生产物，记录源码和产物摘要，任务可选择该版本运行。
+
+## [0.1.0-alpha.16](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.15...v0.1.0-alpha.16) (2026-12-09)
+
+### Features
+
+* Moon 提供脱敏运行诊断、候选源码修订和经审核的发布切换。回滚恢复上一个已验证的构建并保留调度状态。
+
+## [0.1.0-alpha.15](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.14...v0.1.0-alpha.15) (2026-12-09)
+
+### Features
+
+* Moon 可验签、隔离构建并试跑源码 Agent。工作流记录版本和项目作用域，定时任务执行已签名的 WASI 产物。
+* `soya studio` 支持本地签名、生成和源码操作。
+
+## [0.1.0-alpha.14](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.13...v0.1.0-alpha.14) (2026-12-09)
+
+### Features
+
+* Cloud Studio 可经 Moon 获取流式回复。对话支持已发布的提示词 Agent 和已绑定项目的本机调度，项目所有者可确认后执行一次任务。
+
 ## [0.1.0-alpha.13](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.12...v0.1.0-alpha.13) (2026-12-09)
 
 ### Features
