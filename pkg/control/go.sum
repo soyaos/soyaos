@@ -10,10 +10,10 @@ github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZb
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/rogpeppe/go-internal v1.14.1 h1:UQB4HGPB6osV0SQTLymcB4TgvyWu6ZyliaW0tI/otEQ=
 github.com/rogpeppe/go-internal v1.14.1/go.mod h1:MaRKkUm5W0goXpeCfT7UZI6fk/L7L7so1lCWt35ZSgc=
-github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.3 h1:eCPj5zoO04kXMSQk/MTslz0/IpCllfcopSolf4rBVlA=
-github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.3/go.mod h1:Qb72WUTJxrXIaZ1+VVAhQSzbEuRZIpUN9/55vkIpYCc=
-github.com/soyaos/soyaos/pkg/kernel v0.1.0-alpha.9 h1:HIW+0TEjQbtMUuks4Sc+ODX1RvTN9zBVgovJbeBIYxQ=
-github.com/soyaos/soyaos/pkg/kernel v0.1.0-alpha.9/go.mod h1:GfHOpaMdBCVzBWzqfFxqFVQxwRnjvYW4RUlKhblh5FY=
+github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.4 h1:Hd1CS0CrXQ/4sOxYU4yQE1KZf5aCAy9ffxfoFo7aais=
+github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.4/go.mod h1:tI5uHhW05FLHFk/d3ot+4eTBvi2XboYwAWgAxky2Lnw=
+github.com/soyaos/soyaos/pkg/kernel v0.1.0-alpha.10 h1:rOADW+ch7v30keEWXUMGo0aYJdADQAk8g9y8PnR/3qk=
+github.com/soyaos/soyaos/pkg/kernel v0.1.0-alpha.10/go.mod h1:P6YG5xkUZZ1AGKscUO+/ibK9wqVjSzaCV+i3aqiH+oU=
 github.com/soyaos/soyaos/pkg/llmcall v0.1.0-alpha.8 h1:QyVJHpFbT7mfkZQECu3xgtAn83sip1U4JyTJRH6n1ho=
 github.com/soyaos/soyaos/pkg/llmcall v0.1.0-alpha.8/go.mod h1:f9NIjsu+Y+vzrFQROP0NxR92WSsIj2PR2TxJnEuJRB0=
 github.com/soyaos/soyaos/pkg/scope v0.1.0-alpha.2 h1:Q7xfX7Os3Ne0XB/lUskAQQGs4ZI1MsrMPWpG6E8cI3o=
