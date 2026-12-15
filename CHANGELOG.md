@@ -9,6 +9,13 @@ Per **DD-003** (SoyaOS Design Decisions), versioning starts at `0.1.0`. The
 public API is unstable until `1.0.0`; expect breaking changes in `0.x` minor
 releases.
 
+## [0.1.0-alpha.22](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.21...v0.1.0-alpha.22) (2026-12-15)
+
+
+### Documentation
+
+* **release:** 补充 Moon 云连接暂停行为 ([5530c0a](https://github.com/soyaos/soyaos/commit/5530c0a8740680d719f417f7c5013c8c2cbe1b17))
+
 ## [0.1.0-alpha.21](https://github.com/soyaos/soyaos/compare/v0.1.0-alpha.20...v0.1.0-alpha.21) (2026-12-13)
 
 ### Changed
