@@ -1,0 +1,55 @@
+name: video-base acceptance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  video-base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build local amd64 candidate
+        run: |
+          docker build --platform linux/amd64 -t video-base:check deploy/comet-images/video-base
+          docker image inspect video-base:check --format '{{.Id}} {{.Architecture}} {{.Size}}'
+
+      - name: Verify offline Chromium startup and a 30 second render
+        shell: bash
+        run: |
+          run=(docker run --rm -i --network none --cpus 4 --memory 8g --shm-size 1g --entrypoint sh video-base:check -ec)
+          start=$(date +%s%3N)
+          "${run[@]}" 'chromium --disable-background-networking --no-first-run --headless --no-sandbox --disable-gpu --dump-dom "data:text/html,<title>READY</title>"' | grep '<title>READY</title>'
+          cold_ms=$(( $(date +%s%3N) - start ))
+          echo "cold_ms=$cold_ms"
+          "${run[@]}" '
+            test "$(id -u):$(id -g)" = 1000:1000
+            node -v
+            chromium --version
+            ffmpeg -version | head -1
+            fc-match Inter | grep Inter
+            fc-match "Noto Sans CJK SC" | grep NotoSansCJK
+            apk info -v | LC_ALL=C sort | sha256sum
+          '
+          start=$(date +%s%3N)
+          "${run[@]}" '
+            cat > index.jsx
+            npx remotion render index.jsx Card clip.mp4 --concurrency=4
+            ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,duration,nb_frames -of default=nw=1 clip.mp4 > stream.txt
+            cat stream.txt
+            grep -Fx duration=30.000000 stream.txt
+            grep -Fx nb_frames=900 stream.txt
+          ' <<'JS'
+          import React from "react";
+          import {Composition, registerRoot, AbsoluteFill, useCurrentFrame} from "remotion";
+          const Card = () => <AbsoluteFill style={{background:"#163250", color:"white", fontFamily:"Inter, Noto Sans CJK SC", fontSize:44, alignItems:"center", justifyContent:"center"}}>Comet 样片 {useCurrentFrame()}</AbsoluteFill>;
+          registerRoot(() => <Composition id="Card" component={Card} width={1280} height={720} fps={30} durationInFrames={900}/>);
+          JS
+          render_ms=$(( $(date +%s%3N) - start ))
+          echo "render_ms=$render_ms"
+          test "$cold_ms" -le 10000
+          test "$render_ms" -le 300000

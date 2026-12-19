@@ -1,13 +1,22 @@
-# syntax=docker/dockerfile:1.7
-# SoyaOS Comet image: video-base@0.1.0
-# 反向倒逼：DD-011 SilentCut 要求 30s 视频 ≤ 5min；冷启动 ≤ 10s ⇒ 多 stage + 极小 final layer。
-FROM node:22-bookworm-slim AS base
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      ffmpeg chromium fonts-noto-cjk fonts-inter ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
-ENV PUPPETEER_SKIP_DOWNLOAD=true \
-    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
-RUN npm install -g @remotion/cli@4.0.509
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS base
+RUN apk --no-cache upgrade && apk add --no-cache nodejs=26.15.1-r0 ca-certificates
+RUN test "$(node -v)" = v26.15.1
+
+FROM base AS deps
+ADD --checksum=sha256:beb11dbdccf65946d08857ee5f68a0bdeac1dd33e9432c753d4f2b038cdee806 https://registry.npmjs.org/@oven/bun-linux-x64-musl/-/bun-linux-x64-musl-1.4.5.tgz /tmp/bun.tgz
+RUN tar -xzf /tmp/bun.tgz -C /usr/local/bin --strip-components=2 package/bin/bun && test "$(bun --version)" = 1.4.5
+WORKDIR /opt/video
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --ignore-scripts
+
+FROM base AS runtime
+RUN apk add --no-cache chromium=159.0.8154.58-r0 ffmpeg=9.1-r0 font-inter=4.1-r2 font-noto-cjk=0_git20220127-r1 fontconfig \
+    && fc-cache -f && adduser -D -u 1000 -h /workdir comet
+COPY --from=deps /opt/video /opt/video
+RUN ln -s /opt/video/node_modules /node_modules
+ENV PATH="/opt/video/node_modules/.bin:${PATH}" \
+    HOME=/workdir PUPPETEER_SKIP_DOWNLOAD=true PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 WORKDIR /workdir
+COPY --chmod=755 npx /usr/local/bin/npx
 USER 1000:1000
 ENTRYPOINT ["sleep","infinity"]

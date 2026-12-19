@@ -25,8 +25,8 @@ func TestVideoBase_MatchesManifest(t *testing.T) {
 	if r.Name != "video-base" {
 		t.Errorf("Name=%q, want video-base", r.Name)
 	}
-	if r.Version != "0.1.0" {
-		t.Errorf("Version=%q, want 0.1.0", r.Version)
+	if r.Version != "0.2.0" {
+		t.Errorf("Version=%q, want 0.2.0", r.Version)
 	}
 	if r.ColdStartTargetMS != 10000 {
 		t.Errorf("ColdStartTargetMS=%d, want 10000", r.ColdStartTargetMS)

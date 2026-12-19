@@ -1,0 +1,11 @@
+#!/bin/sh
+# Offline compatibility for process.BuildRemotionExecuteRequest.
+if [ "$1" != remotion ]; then
+    echo "video-base only supports npx remotion" >&2
+    exit 1
+fi
+shift
+if [ "$1" = render ]; then
+    set -- "$@" --browser-executable=/usr/bin/chromium
+fi
+exec /opt/video/node_modules/.bin/remotion "$@"

@@ -2,7 +2,7 @@
 
 This directory holds the Dockerfile + `image.yaml` manifest for each
 pre-warmed Comet base image. Comet images are referenced from
-`runtime.Task.Image` as `name@version` (e.g. `video-base@0.1.0`).
+`runtime.Task.Image` as `name@version` (e.g. `video-base@0.2.0`).
 
 > The canonical home for these images will be the dedicated
 > `soyaos/comet-images` repository once APP-517 (build pipeline +
@@ -13,7 +13,7 @@ pre-warmed Comet base image. Comet images are referenced from
 
 | Image            | Status      | Purpose                                                       |
 |------------------|-------------|---------------------------------------------------------------|
-| `video-base`     | live (alpha)| SilentCut (DD-011) — Node 22 + Chromium + ffmpeg + Remotion. |
+| `video-base`     | live (alpha)| SilentCut (DD-011) — Node 26.15.1 + Chromium + ffmpeg + Remotion. |
 | `text-only`      | planned     | Cheap Markdown / HTML / PDF jobs — no Chromium needed.        |
 | `html-base`      | planned     | HTML + headless Chrome but no ffmpeg/Remotion.                |
 
