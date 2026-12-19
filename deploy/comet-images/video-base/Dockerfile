@@ -12,6 +12,8 @@ RUN bun install --frozen-lockfile --ignore-scripts
 FROM base AS runtime
 RUN apk add --no-cache chromium=159.0.8154.58-r0 ffmpeg=9.1-r0 font-inter=4.1-r2 font-noto-cjk=0_git20220127-r1 fontconfig \
     && fc-cache -f && adduser -D -u 1000 -h /workdir comet
+# Remotion uses --pdeathsig, which the BusyBox setpriv applet lacks.
+RUN apk add --no-cache setpriv=2.42.4-r3 && setpriv --pdeathsig KILL true
 COPY --from=deps /opt/video /opt/video
 RUN ln -s /opt/video/node_modules /node_modules
 ENV PATH="/opt/video/node_modules/.bin:${PATH}" \

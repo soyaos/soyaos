@@ -33,7 +33,7 @@ jobs:
             ffmpeg -version | head -1
             fc-match Inter | grep Inter
             fc-match "Noto Sans CJK SC" | grep NotoSansCJK
-            apk info -v | LC_ALL=C sort | sha256sum
+            apk --no-network info -v | LC_ALL=C sort | sha256sum
           '
           start=$(date +%s%3N)
           "${run[@]}" '
