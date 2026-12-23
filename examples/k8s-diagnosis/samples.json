@@ -1,0 +1,21 @@
+[
+  {
+    "cluster": "demo-cluster", "namespace": "demo-app",
+    "deployment": {"desired": 2, "available": 2}, "replicaSetReady": 2,
+    "pods": [{"ready": true}, {"ready": true}], "events": []
+  },
+  {
+    "cluster": "demo-cluster", "namespace": "demo-app",
+    "deployment": {"desired": 2, "available": 1}, "replicaSetReady": 1,
+    "pods": [{"ready": true}, {"waiting": "ImagePullBackOff"}],
+    "events": ["Failed to pull image"]
+  },
+  {
+    "cluster": "demo-cluster", "namespace": "demo-app",
+    "deployment": {"desired": 2, "available": 1}, "replicaSetReady": 1,
+    "pods": [{"ready": true}, {"waiting": "CrashLoopBackOff", "restarts": [2, 4, 7]}],
+    "events": []
+  },
+  {"cluster": "demo-cluster", "namespace": "demo-app", "podsError": "Forbidden"},
+  {}
+]
