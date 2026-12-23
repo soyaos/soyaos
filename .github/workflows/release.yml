@@ -243,11 +243,14 @@ jobs:
           set -euo pipefail
           for asset in dist/soya-* dist/sbom.spdx.json dist/sbom.cdx.json; do
             cosign sign-blob \
+              --new-bundle-format=false \
+              --use-signing-config=false \
               --yes \
               --output-signature "${asset}.sig" \
               --output-certificate "${asset}.cert" \
               "${asset}"
             cosign verify-blob \
+              --new-bundle-format=false \
               --certificate "${asset}.cert" \
               --signature "${asset}.sig" \
               --certificate-identity-regexp '^https://github.com/soyaos/soyaos/.+' \
@@ -277,7 +280,7 @@ jobs:
             printf '\n### Verify release assets\n\n'
             printf '%s\n' 'Every binary and SBOM is signed with Sigstore keyless cosign:'
             printf '\n```sh\n'
-            printf '%s\n' 'cosign verify-blob --certificate <asset>.cert --signature <asset>.sig \'
+            printf '%s\n' 'cosign verify-blob --new-bundle-format=false --certificate <asset>.cert --signature <asset>.sig \'
             printf "%s\n" "  --certificate-identity-regexp '^https://github.com/soyaos/soyaos/.+' \\"
             printf '%s\n' '  --certificate-oidc-issuer https://token.actions.githubusercontent.com <asset>'
             printf '```\n'
