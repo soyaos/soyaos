@@ -1,6 +1,6 @@
 module github.com/soyaos/soyaos/pkg/kernel
 
-go 1.23.0
+go 1.25.0
 
 require (
 	github.com/soyaos/soyaos/pkg/auth v0.1.0-alpha.4
@@ -12,7 +12,9 @@ require (
 
 require (
 	github.com/golang-jwt/jwt/v5 v5.4.0 // indirect
+	github.com/stretchr/testify v1.12.1 // indirect
 	go.etcd.io/bbolt v1.4.3 // indirect
-	golang.org/x/sys v0.34.0 // indirect
+	golang.org/x/sync v0.22.0 // indirect
+	golang.org/x/sys v0.47.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
